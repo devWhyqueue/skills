@@ -8,6 +8,7 @@ import pytest
 
 from git import (
     _parse_porcelain_status,
+    branch_changed_files,
     current_branch,
     run as git_run,
     status_entries,
@@ -130,3 +131,28 @@ def test_parse_porcelain_status_rename(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("git.run", _run)
     entries = status_entries()
     assert len(entries) >= 1
+
+
+def test_branch_changed_files_merges_branch_and_uncommitted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Branch diff against main is merged with uncommitted paths."""
+    def _run(cmd: list[str]) -> CompletedProcess[str]:
+        assert cmd[-1] == "main...HEAD"
+        return CompletedProcess(cmd, returncode=0, stdout="a.py\nb.py\n", stderr="")
+
+    monkeypatch.setattr("git.run", _run)
+    monkeypatch.setattr("git.uncommitted_changed_files", lambda: ["b.py", "c.py"])
+    assert branch_changed_files() == ["a.py", "b.py", "c.py"]
+
+
+def test_branch_changed_files_raises_without_base(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A missing base branch is an error, not an empty file list."""
+    def _run(cmd: list[str]) -> CompletedProcess[str]:
+        return CompletedProcess(cmd, returncode=128, stdout="", stderr="unknown revision")
+
+    monkeypatch.setattr("git.run", _run)
+    with pytest.raises(RuntimeError, match="main"):
+        branch_changed_files()

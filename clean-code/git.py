@@ -34,6 +34,15 @@ def uncommitted_changed_files() -> list[str]:
     return sorted(paths)
 
 
+def branch_changed_files(base: str = "main") -> list[str]:
+    """Return paths changed on this branch since it forked from base, plus uncommitted paths."""
+    p = run(["git", "diff", "--name-only", "--diff-filter=d", f"{base}...HEAD"])
+    if p.returncode != 0:
+        raise RuntimeError(f"git diff against {base} failed:\n{p.stderr}")
+    committed = {line.strip() for line in p.stdout.splitlines() if line.strip()}
+    return sorted(committed | set(uncommitted_changed_files()))
+
+
 def run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     """Run a command and return the result without raising on non-zero exit."""
     return subprocess.run(

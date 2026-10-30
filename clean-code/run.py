@@ -20,6 +20,15 @@ from cli.runner import run as run_skill
     help="Optional package to target (name or path). Default: all changed Python files.",
 )
 @click.option(
+    "--review",
+    is_flag=True,
+    default=False,
+    help=(
+        "Report-only check of Python files changed on this branch since it forked "
+        "from main, plus uncommitted ones (no autofix or formatting)."
+    ),
+)
+@click.option(
     "--with-sonar",
     is_flag=True,
     default=False,

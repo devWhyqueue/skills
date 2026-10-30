@@ -43,10 +43,27 @@ def test_list_changed_python_files_no_scope(monkeypatch: pytest.MonkeyPatch) -> 
     assert "cli/runner.py" in result or len(result) >= 0
 
 
+def test_list_changed_python_files_review_uses_branch_files(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(runner_mod, "branch_changed_files", lambda: ["cli/runner.py"])
+    monkeypatch.setattr(runner_mod, "uncommitted_changed_files", lambda: [])
+    monkeypatch.setattr(runner_mod, "filter_python_files", lambda x: list(x))
+    result = runner_mod._list_changed_python_files(package_dir=None, review=True)
+    assert result == ["cli/runner.py"]
+
+
+def test_pipeline_mode_combines_review_and_sonar() -> None:
+    assert runner_mod._pipeline_mode(SimpleNamespace()) == "default"
+    assert runner_mod._pipeline_mode(SimpleNamespace(review=True, sonar=True)) == (
+        "review+sonar"
+    )
+
+
 def test_run_standard_pipeline_default_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     """Run _run_standard_pipeline without --with-sonar and all gates mocked to pass."""
 
-    def _fake_list(*, package_dir) -> list:
+    def _fake_list(*, package_dir, review) -> list:
         return []
 
     def _fake_run_gates(args, files, package_dir, status, summary):
@@ -128,3 +145,16 @@ def test_run_with_sonar_enables_sonar(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert result == 0
     assert observed == {"sonar": True}
+
+
+def test_review_skips_fix_loop(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(runner_mod, "audit_python_files", lambda f, package_dir: (f, ["v"]))
+    monkeypatch.setattr(
+        runner_mod, "fix_files", lambda f: pytest.fail("review must not fix files")
+    )
+    args = SimpleNamespace(review=True)
+    runner_mod._prepare_run(args)
+
+    files, violations, fixed = runner_mod._run_fix_loop(args, ["a.py"], package_dir=None)
+
+    assert (files, violations, fixed) == (["a.py"], ["v"], [])

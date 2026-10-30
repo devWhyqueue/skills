@@ -66,3 +66,19 @@ def test_json_flag_passes_as_json_true(monkeypatch) -> None:
 
     assert result.exit_code == 0
     assert observed["as_json"] is True
+
+
+def test_review_flag_passes_review_true(monkeypatch) -> None:
+    observed: dict[str, object] = {}
+
+    def _fake_run_skill(args) -> int:
+        observed["review"] = args.review
+        return 0
+
+    monkeypatch.setattr(run_mod, "load_env_file", lambda path: None)
+    monkeypatch.setattr(run_mod, "run_skill", _fake_run_skill)
+
+    result = CliRunner().invoke(run_mod.main, ["--review"])
+
+    assert result.exit_code == 0
+    assert observed["review"] is True

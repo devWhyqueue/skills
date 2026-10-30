@@ -11,7 +11,7 @@ from cli.scope import derive_scope_from_files, resolve_package_dir
 from audit import audit_python_files
 from audit.files import exclude_test_folders, filter_python_files, is_within_dir
 from audit.fix import fix_files
-from git import uncommitted_changed_files
+from git import branch_changed_files, uncommitted_changed_files
 
 from cli.gates import run_gates
 from cli.output import format_report
@@ -29,8 +29,11 @@ def _resolve_package_dir(scope: str) -> Optional[Path]:
     return resolve_package_dir(scope)
 
 
-def _list_changed_python_files(*, package_dir: Optional[Path]) -> list[str]:
-    files = exclude_test_folders(filter_python_files(uncommitted_changed_files()))
+def _list_changed_python_files(
+    *, package_dir: Optional[Path], review: bool = False
+) -> list[str]:
+    changed = branch_changed_files() if review else uncommitted_changed_files()
+    files = exclude_test_folders(filter_python_files(changed))
     if package_dir is not None:
         files = [f for f in files if is_within_dir(Path(f), package_dir)]
     return files
@@ -103,10 +106,17 @@ def _next_action(status: str, violations: list[Any]) -> str:
     return "Fix remaining violations, then re-run this skill."
 
 
+def _pipeline_mode(args: SimpleNamespace) -> str:
+    modes = [name for name in ("review", "sonar") if getattr(args, name, False)]
+    return "+".join(modes) or "default"
+
+
 def _run_standard_pipeline(args: SimpleNamespace) -> tuple[int, dict[str, Any]]:
     package_dir = _resolve_package_dir(args.scope)
 
-    files = _list_changed_python_files(package_dir=package_dir)
+    files = _list_changed_python_files(
+        package_dir=package_dir, review=bool(getattr(args, "review", False))
+    )
 
     fixed_files: list[str] = []
     violations: list[Any] = []
@@ -150,7 +160,7 @@ def _run_standard_pipeline(args: SimpleNamespace) -> tuple[int, dict[str, Any]]:
         "scope": scope,
         "package": (package_dir.as_posix() if package_dir is not None else None),
         "next_action": _next_action(status, violations),
-        "pipeline_mode": "sonar" if args.sonar else "default",
+        "pipeline_mode": _pipeline_mode(args),
         "stage_durations_sec": _stage_durations(
             audit_duration_sec=audit_duration_sec,
             vulture_report=vulture_report,
@@ -169,7 +179,8 @@ def _run_all_stages(args: SimpleNamespace) -> tuple[int, dict[str, Any]]:
 
 def _prepare_run(args: SimpleNamespace) -> None:
     """Set fixed pipeline options."""
-    args.max_iterations = 5
+    # Review only reports: no fix loop, so no autofix or Ruff formatting.
+    args.max_iterations = 0 if getattr(args, "review", False) else 5
     args.audit = True
     args.vulture = True
     args.pyright = True

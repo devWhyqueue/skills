@@ -27,6 +27,9 @@ machine-readable report, including raw tool output.
 **With Sonar** (append `--with-sonar`):
 `uv run python "<skill-dir>/run.py" --with-sonar`
 
+**Review a branch** (report only, no autofix or formatting; files changed since forking from `main`, plus uncommitted ones):
+`uv run python "<skill-dir>/run.py" --review`
+
 Restrict to a package (name or path):
 `uv run python "<skill-dir>/run.py" --scope etl`
 
