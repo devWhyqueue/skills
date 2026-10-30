@@ -1,4 +1,4 @@
-"""Run pipeline gates (vulture, pyright, pytest, sonar, semantic). Extracted to keep runner under 250 lines."""
+"""Run pipeline gates (vulture, pyright, pytest, sonar). Extracted to keep runner under 250 lines."""
 
 from __future__ import annotations
 
@@ -12,9 +12,6 @@ from sonar.gate import run_sonar_gate
 from typecheck.gate import run_pyright_gate
 from vulture_gate.gate import run_vulture_gate
 
-from cli.helpers import semantic_failure_summary
-from semantic.gate import run_semantic_gate_if_enabled
-
 
 def _timed_gate_result(
     gate_fn: Any,
@@ -27,15 +24,6 @@ def _timed_gate_result(
     if isinstance(report, dict):
         report["duration_sec"] = duration_sec
     return report, summary, failed
-
-
-def _timed_semantic_report(*, enabled: bool, files: list[str]) -> Any:
-    start = time.perf_counter()
-    report = run_semantic_gate_if_enabled(enabled=enabled, files=files)
-    duration_sec = round(time.perf_counter() - start, 3)
-    if isinstance(report, dict):
-        report["duration_sec"] = duration_sec
-    return report
 
 
 def _run_vulture_pyright_pytest(
@@ -78,15 +66,15 @@ def _run_vulture_pyright_pytest(
     return status, summary, vulture_report, pyright_report, pytest_report
 
 
-def _run_sonar_semantic(
+def _run_sonar(
     args: SimpleNamespace,
     files: list[str],
     package_dir: Optional[Path],
     status: str,
     summary: str,
-) -> tuple[str, str, Any, Any]:
-    """Run sonar and semantic; return (status, summary, sonar_report, semantic_report)."""
-    sonar_report, semantic_report = None, None
+) -> tuple[str, str, Any]:
+    """Run sonar; return (status, summary, sonar_report)."""
+    sonar_report = None
     if status == "pass":
         sonar_report, s, failed = _timed_gate_result(
             run_sonar_gate,
@@ -94,13 +82,7 @@ def _run_sonar_semantic(
         )
         if failed:
             status, summary = "fail", s or summary
-    if status == "pass":
-        semantic_report = _timed_semantic_report(enabled=bool(args.semantic), files=files)
-        if isinstance(semantic_report, dict):
-            sem_summary = semantic_failure_summary(semantic_report)
-            if sem_summary is not None:
-                status, summary = "fail", sem_summary
-    return status, summary, sonar_report, semantic_report
+    return status, summary, sonar_report
 
 
 def run_gates(
@@ -109,12 +91,12 @@ def run_gates(
     package_dir: Optional[Path],
     status: str,
     summary: str,
-) -> tuple[str, str, Any, Any, Any, Any, Any]:
-    """Run vulture, pyright, pytest, sonar, semantic in order; return (status, summary, reports...)."""
+) -> tuple[str, str, Any, Any, Any, Any]:
+    """Run vulture, pyright, pytest, sonar in order; return (status, summary, reports...)."""
     status, summary, vulture_report, pyright_report, pytest_report = (
         _run_vulture_pyright_pytest(args, files, package_dir, status, summary)
     )
-    status, summary, sonar_report, semantic_report = _run_sonar_semantic(
+    status, summary, sonar_report = _run_sonar(
         args, files, package_dir, status, summary
     )
     return (
@@ -124,5 +106,4 @@ def run_gates(
         pyright_report,
         pytest_report,
         sonar_report,
-        semantic_report,
     )

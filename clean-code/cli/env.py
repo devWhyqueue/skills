@@ -4,10 +4,6 @@ import os
 from pathlib import Path
 
 
-def default_rules_path() -> str:
-    return str(Path(__file__).resolve().parent.parent / "clean_code_rules.yml")
-
-
 def load_env_file(path: Path) -> None:
     """Load simple `KEY=VALUE` lines into `os.environ` if missing."""
     if not path.exists():

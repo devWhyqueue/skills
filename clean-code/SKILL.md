@@ -3,17 +3,19 @@ name: clean-code
 description: Review and automatically fix uncommitted or untracked Python files against the bundled clean-code rules. Use after editing Python code or when asked to check Python code quality.
 ---
 
-Run from the calling project root:
+First read `clean_code_rules.yml` in this skill's directory. The script enforces only `AUTO` rules. Apply the `MANUAL` rules yourself to the changed code.
 
-`uv run python "$env:USERPROFILE\.codex\skills\clean-code\run.py"`
+Run from the calling project root, where `<skill-dir>` is this skill's directory:
 
-When running through Codex, set command timeout to at least 600000 ms (10 min).
+`uv run python "<skill-dir>/run.py"`
+
+Set the command timeout to at least 600000 ms (10 min).
 
 - Default: audit, Pyright, Vulture, and pytest on changed non-test `*.py` files.
 - Use `--scope <package-or-path>` to restrict files, `--vulture-scope <paths>` to set scan roots, and `--min-coverage <N>` to require coverage.
-- Use `--full` to add Sonar and semantic review; use `--json` only when the complete machine-readable report is needed.
+- Use `--with-sonar` to add the Sonar gate; use `--json` only when the complete machine-readable report is needed.
 - Default output is concise text. Exit `0` passes, `2` fails, and `3` signals an internal error.
 
-Fix reported violations without relaxing tools or rules, then rerun. For semantic review, evaluate each generated ledger entry as `PASS`, `FAIL`, or `NA` (`NEEDS_HUMAN` only when undecidable); keep rerunning until no pending files remain.
+Fix reported violations without relaxing tools or rules, then rerun.
 
 Ruff formatting is canonical and length limits are checked afterward. Fix overages by simplifying or extracting code, never by manual reformatting.

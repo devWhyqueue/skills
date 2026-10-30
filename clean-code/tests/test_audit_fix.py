@@ -1,12 +1,10 @@
 """Tests for audit.fix (ensure_logger_scaffold, replace_print_with_logger, fix_files, run, tool_cmd)."""
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
-import pytest
 
 from audit.fix import (
     FixResult,

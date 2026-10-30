@@ -42,7 +42,7 @@ def _items(value: object) -> list[Any]:
 def _failed_stage(report: dict[str, Any]) -> str | None:
     if _items(report.get("violations")):
         return "audit"
-    for stage in ("vulture", "pyright", "pytest", "sonar", "semantic"):
+    for stage in ("vulture", "pyright", "pytest", "sonar"):
         value = report.get(stage)
         if isinstance(value, dict) and _stage_failed(stage, value):
             return stage
@@ -71,15 +71,13 @@ def _stage_lines(report: dict[str, Any], failed_stage: str | None) -> list[str]:
         return _passing_stage_lines(report)
     if failed_stage == "pytest":
         return _pytest_lines(stage_report)
-    if failed_stage == "semantic":
-        return _semantic_lines(stage_report)
     issues = _items(stage_report.get("issues") or stage_report.get("new_issues"))
     return _finding_lines(issues) or [f"{failed_stage}: {stage_report}"]
 
 
 def _passing_stage_lines(report: dict[str, Any]) -> list[str]:
     lines: list[str] = []
-    for stage in ("vulture", "pyright", "pytest", "sonar", "semantic"):
+    for stage in ("vulture", "pyright", "pytest", "sonar"):
         value = report.get(stage)
         if not isinstance(value, dict):
             continue
@@ -118,14 +116,6 @@ def _pytest_lines(report: dict[str, Any]) -> list[str]:
     if len(lines) > MAX_PYTEST_LINES:
         tail.insert(0, "… earlier pytest output omitted; use --json for all details.")
     return tail or [str(report.get("summary", "Pytest failed."))]
-
-
-def _semantic_lines(report: dict[str, Any]) -> list[str]:
-    lines = [str(report.get("status", "semantic review required"))]
-    for key in ("ledger_path", "prompt_path"):
-        if value := report.get(key):
-            lines.append(f"{key}: {value}")
-    return lines
 
 
 def _truncate(value: str) -> str:

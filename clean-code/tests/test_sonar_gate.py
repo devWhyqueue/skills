@@ -1,9 +1,7 @@
 """Tests for sonar.gate (run_sonar_gate, build_sonar_report_dict)."""
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, cast
-from unittest.mock import MagicMock
 
 import pytest
 

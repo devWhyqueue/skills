@@ -12,15 +12,9 @@ from audit import audit_python_files
 from audit.files import exclude_test_folders, filter_python_files, is_within_dir
 from audit.fix import fix_files
 from git import uncommitted_changed_files
-from semantic.gate import reset_semantic_out_dir
 
 from cli.gates import run_gates
 from cli.output import format_report
-from cli.semantic_resume import (
-    run_semantic_resume,
-    semantic_resume_available as _semantic_resume_available,
-    write_cached_report as _write_cached_report,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +73,6 @@ def _stage_durations(
     pyright_report: Any = None,
     pytest_report: Any = None,
     sonar_report: Any = None,
-    semantic_report: Any = None,
     existing: Optional[dict[str, Any]] = None,
 ) -> dict[str, float]:
     durations: dict[str, float] = {}
@@ -94,7 +87,6 @@ def _stage_durations(
         ("pyright", pyright_report),
         ("pytest", pytest_report),
         ("sonar", sonar_report),
-        ("semantic", semantic_report),
     ):
         duration = _duration_from_report(report)
         if duration is not None:
@@ -102,28 +94,13 @@ def _stage_durations(
     return durations
 
 
-def _next_action(status: str, semantic_report: Any, violations: list[Any]) -> str:
+def _next_action(status: str, violations: list[Any]) -> str:
     if status != "fail":
         return "Done."
-    if isinstance(semantic_report, dict) and semantic_report.get("status") in {
-        "requires_reviewer",
-        "pending",
-    }:
-        return (
-            "Semantic review required: address items in semantic_ledger.yml "
-            "(or provide evaluated ledger output), then re-run this skill."
-        )
     length_rules = {"structure.file_max_loc", "organization.function_length"}
     if any(getattr(item, "rule_id", None) in length_rules for item in violations):
         return "Post-Ruff length limit: simplify or extract; don't reformat."
     return "Fix remaining violations, then re-run this skill."
-
-
-def _run_semantic_resume(args: SimpleNamespace) -> tuple[int, dict[str, Any]]:
-    """Resume semantic review with the currently changed files."""
-    package_dir = _resolve_package_dir(args.scope)
-    files = _list_changed_python_files(package_dir=package_dir)
-    return run_semantic_resume(package_dir=package_dir, files=files)
 
 
 def _run_standard_pipeline(args: SimpleNamespace) -> tuple[int, dict[str, Any]]:
@@ -146,7 +123,7 @@ def _run_standard_pipeline(args: SimpleNamespace) -> tuple[int, dict[str, Any]]:
     summary = (
         "All clean code checks passed."
         if clean_code_ok
-        else "Remaining violations require semantic refactor."
+        else "Remaining violations require manual refactor."
     )
 
     scope = (
@@ -159,7 +136,6 @@ def _run_standard_pipeline(args: SimpleNamespace) -> tuple[int, dict[str, Any]]:
         pyright_report,
         pytest_report,
         sonar_report,
-        semantic_report,
     ) = run_gates(args, files, package_dir, status, summary)
     report: dict[str, Any] = {
         "status": status,
@@ -170,19 +146,17 @@ def _run_standard_pipeline(args: SimpleNamespace) -> tuple[int, dict[str, Any]]:
         "sonar": sonar_report,
         "pyright": pyright_report,
         "pytest": pytest_report,
-        "semantic": semantic_report,
         "summary": summary,
         "scope": scope,
         "package": (package_dir.as_posix() if package_dir is not None else None),
-        "next_action": _next_action(status, semantic_report, violations),
-        "pipeline_mode": "full" if bool(getattr(args, "full", False)) else "default",
+        "next_action": _next_action(status, violations),
+        "pipeline_mode": "sonar" if args.sonar else "default",
         "stage_durations_sec": _stage_durations(
             audit_duration_sec=audit_duration_sec,
             vulture_report=vulture_report,
             pyright_report=pyright_report,
             pytest_report=pytest_report,
             sonar_report=sonar_report,
-            semantic_report=semantic_report,
         ),
     }
 
@@ -193,32 +167,21 @@ def _run_all_stages(args: SimpleNamespace) -> tuple[int, dict[str, Any]]:
     return _run_standard_pipeline(args)
 
 
-def _prepare_run(args: SimpleNamespace) -> bool:
-    """Set fixed pipeline options and prepare semantic state."""
+def _prepare_run(args: SimpleNamespace) -> None:
+    """Set fixed pipeline options."""
     args.max_iterations = 5
     args.audit = True
     args.vulture = True
     args.pyright = True
     args.pytest = True
-    args.sonar = bool(getattr(args, "full", False))
-    args.semantic = bool(getattr(args, "full", False))
-    resume_semantic = _semantic_resume_available(args)
-    if args.semantic and not resume_semantic:
-        reset_semantic_out_dir()
-    return resume_semantic
+    args.sonar = bool(getattr(args, "with_sonar", False))
 
 
 def run(args: SimpleNamespace) -> int:
-    """Run the full skill pipeline (audit, pyright, vulture, optional sonar/semantic). Returns 0/2/3."""
+    """Run the full skill pipeline (audit, pyright, vulture, optional sonar). Returns 0/2/3."""
     try:
-        if _prepare_run(args):
-            code, report = _run_semantic_resume(args)
-            if code != 0:
-                _print_report(report, as_json=bool(getattr(args, "as_json", False)))
-                return code
+        _prepare_run(args)
         code, report = _run_all_stages(args)
-        if args.semantic:
-            _write_cached_report(report)
         _print_report(report, as_json=bool(getattr(args, "as_json", False)))
         return code
     except Exception as e:

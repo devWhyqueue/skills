@@ -26,10 +26,9 @@ def test_run_gates_vulture_fail(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gates_mod, "run_pyright_gate", _fake_pyright)
     monkeypatch.setattr(gates_mod, "run_pytest_gate", _fake_pytest)
     monkeypatch.setattr(gates_mod, "run_sonar_gate", lambda *a, **k: (None, None, False))
-    monkeypatch.setattr(gates_mod, "run_semantic_gate_if_enabled", lambda *a, **k: None)
 
-    args = SimpleNamespace(vulture=True, pyright=True, pytest=True, sonar=False, semantic=False)
-    status, summary, v, pr, py, so, se = gates_mod.run_gates(
+    args = SimpleNamespace(vulture=True, pyright=True, pytest=True, sonar=False)
+    status, summary, v, pr, py, so = gates_mod.run_gates(
         args, ["x.py"], None, "pass", "ok"
     )
     assert status == "fail"
@@ -54,10 +53,9 @@ def test_run_gates_all_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gates_mod, "run_pyright_gate", _fake_pyright)
     monkeypatch.setattr(gates_mod, "run_pytest_gate", _fake_pytest)
     monkeypatch.setattr(gates_mod, "run_sonar_gate", lambda *a, **k: (None, None, False))
-    monkeypatch.setattr(gates_mod, "run_semantic_gate_if_enabled", lambda *a, **k: None)
 
-    args = SimpleNamespace(vulture=True, pyright=True, pytest=True, sonar=False, semantic=False)
-    status, summary, v, pr, py, so, se = gates_mod.run_gates(
+    args = SimpleNamespace(vulture=True, pyright=True, pytest=True, sonar=False)
+    status, summary, v, pr, py, so = gates_mod.run_gates(
         args, ["x.py"], None, "pass", "ok"
     )
     assert status == "pass"
@@ -67,31 +65,3 @@ def test_run_gates_all_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "duration_sec" in v
     assert "duration_sec" in pr
     assert "duration_sec" in py
-
-
-def test_run_gates_semantic_fail(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _fake_vulture(*_, **__) -> tuple[dict, None, bool]:
-        return {"tool": "vulture"}, None, False
-
-    def _fake_pyright(*_, **__) -> tuple[dict, None, bool]:
-        return {"tool": "pyright"}, None, False
-
-    def _fake_pytest(*_, **__) -> tuple[dict, None, bool]:
-        return {"tool": "pytest"}, None, False
-
-    def _fake_semantic(*_, **__) -> dict:
-        return {"status": "fail", "summary": {"fails": 1}, "ledger_path": "/x"}
-
-    monkeypatch.setattr(gates_mod, "run_vulture_gate", _fake_vulture)
-    monkeypatch.setattr(gates_mod, "run_pyright_gate", _fake_pyright)
-    monkeypatch.setattr(gates_mod, "run_pytest_gate", _fake_pytest)
-    monkeypatch.setattr(gates_mod, "run_sonar_gate", lambda *a, **k: (None, None, False))
-    monkeypatch.setattr(gates_mod, "run_semantic_gate_if_enabled", _fake_semantic)
-
-    args = SimpleNamespace(vulture=True, pyright=True, pytest=True, sonar=False, semantic=True)
-    status, summary, *reports = gates_mod.run_gates(args, ["x.py"], None, "pass", "ok")
-    assert status == "fail"
-    assert summary is not None
-    semantic_report = reports[-1]
-    assert semantic_report is not None
-    assert "duration_sec" in semantic_report

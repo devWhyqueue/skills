@@ -1,4 +1,4 @@
-"""Tests for cli.env (default_rules_path, load_env_file)."""
+"""Tests for cli.env (load_env_file)."""
 from __future__ import annotations
 
 import os
@@ -6,13 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from cli.env import default_rules_path, load_env_file
-
-
-def test_default_rules_path() -> None:
-    path = default_rules_path()
-    assert "clean_code_rules" in path
-    assert path.endswith(".yml") or path.endswith(".yaml")
+from cli.env import load_env_file
 
 
 def test_load_env_file_nonexistent(tmp_path: Path) -> None:

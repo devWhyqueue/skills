@@ -89,7 +89,7 @@ def replace_print_with_logger(source: str) -> str:
     """
     Best-effort replacement for simple prints:
       print("x") -> logger.info("x")
-    Complex patterns remain unchanged for semantic refactor.
+    Complex patterns remain unchanged for manual refactor.
     """
     out_lines = []
     for line in source.splitlines():

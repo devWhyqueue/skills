@@ -20,11 +20,11 @@ from cli.runner import run as run_skill
     help="Optional package to target (name or path). Default: all changed Python files.",
 )
 @click.option(
-    "--full",
+    "--with-sonar",
     is_flag=True,
     default=False,
     help=(
-        "Extend the default pipeline with Sonar and Semantic gates "
+        "Extend the default pipeline with the Sonar gate "
         "(default without this flag: audit + pyright + vulture + pytest only)."
     ),
 )

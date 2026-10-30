@@ -34,21 +34,6 @@ def uncommitted_changed_files() -> list[str]:
     return sorted(paths)
 
 
-def diff_for_file_uncommitted(path: str, *, unified: int = 3) -> str:
-    """Return uncommitted diff for path (working tree vs HEAD); empty string on error."""
-    p = run(
-        [
-            "git",
-            "diff",
-            f"--unified={int(unified)}",
-            "HEAD",
-            "--",
-            path,
-        ]
-    )
-    return (p.stdout or "") if p.returncode == 0 else ""
-
-
 def run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     """Run a command and return the result without raising on non-zero exit."""
     return subprocess.run(

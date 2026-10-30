@@ -1,4 +1,4 @@
-"""Tests for git.uncommitted_changed_files and diff_for_file_uncommitted."""
+"""Tests for git.uncommitted_changed_files."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import pytest
 from git import (
     _parse_porcelain_status,
     current_branch,
-    diff_for_file_uncommitted,
     run as git_run,
     status_entries,
     uncommitted_changed_files,
@@ -77,30 +76,6 @@ def test_uncommitted_changed_files_modified_and_untracked(
     assert sorted(result) == ["bar.py", "new.py"]
 
 
-def test_diff_for_file_uncommitted_returns_stdout(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Uncommitted diff returns command stdout when returncode is 0."""
-    def _run(cmd: list[str]) -> CompletedProcess[str]:
-        assert cmd[:4] == ["git", "diff", "--unified=3", "HEAD"]
-        assert cmd[-2:] == ["--", "foo.py"]
-        return CompletedProcess(
-            cmd, returncode=0, stdout="--- a/foo.py\n+++ b/foo.py\n", stderr=""
-        )
-
-    monkeypatch.setattr("git.run", _run)
-    assert "foo.py" in diff_for_file_uncommitted("foo.py")
-
-
-def test_diff_for_file_uncommitted_returns_empty_on_error(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """On non-zero exit, uncommitted diff returns empty string."""
-    def _run(cmd: list[str]) -> CompletedProcess[str]:
-        return CompletedProcess(cmd, returncode=1, stdout="", stderr="error")
-
-    monkeypatch.setattr("git.run", _run)
-    assert diff_for_file_uncommitted("missing.py") == ""
 
 
 def test_run_returns_completed_process() -> None:
