@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 from audit.files import (
     count_lines,
     exclude_test_folders,

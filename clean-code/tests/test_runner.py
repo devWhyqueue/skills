@@ -47,7 +47,7 @@ def test_list_changed_python_files_review_uses_branch_files(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(runner_mod, "branch_changed_files", lambda: ["cli/runner.py"])
-    monkeypatch.setattr(runner_mod, "uncommitted_changed_files", lambda: [])
+    monkeypatch.setattr(runner_mod, "uncommitted_changed_files", list)
     monkeypatch.setattr(runner_mod, "filter_python_files", lambda x: list(x))
     result = runner_mod._list_changed_python_files(package_dir=None, review=True)
     assert result == ["cli/runner.py"]

@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
 
 import pytest
 
 import sonar.api as sonar_api
-import sonar.gate_check as gate_check
+from sonar import gate_check
 
 
 def test_is_new_code_condition_new_prefix() -> None:
@@ -66,7 +66,7 @@ def test_effective_gate_config_from_props(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_effective_gate_config_missing_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(gate_check, "read_project_properties", lambda: {})
+    monkeypatch.setattr(gate_check, "read_project_properties", dict)
     with pytest.raises(RuntimeError, match="Missing Sonar config"):
         gate_check._effective_gate_config(None, None, None)
 
@@ -93,7 +93,7 @@ def test_wait_for_analysis_no_ce_task_url() -> None:
 
 
 def test_wait_for_analysis_with_ce_task(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _fake_poll(url: str, token: str, **kwargs: Any) -> Dict[str, Any]:
+    def _fake_poll(url: str, token: str, **kwargs: Any) -> dict[str, Any]:
         return {"analysisId": "aid123"}
 
     monkeypatch.setattr(gate_check, "poll_ce_task", _fake_poll)
@@ -140,7 +140,7 @@ def test_poll_ce_task_uses_cache_busted_url_and_fast_sleep(
 def test_collect_new_issues_branch(monkeypatch: pytest.MonkeyPatch) -> None:
     def _fake_fetch(
         host: str, token: str, project: str, branch: str, **kwargs: Any
-    ) -> tuple[List[Any], Dict[str, int]]:
+    ) -> tuple[list[Any], dict[str, int]]:
         return [], {"new_issues": 0}
 
     monkeypatch.setattr(gate_check, "fetch_new_issues", _fake_fetch)
@@ -154,7 +154,7 @@ def test_collect_new_issues_branch(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_fetch_gate_result(monkeypatch: pytest.MonkeyPatch) -> None:
     def _fake_fetch_qg(
         host: str, token: str, project: str, branch: str, **kwargs: Any
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         return {
             "projectStatus": {
                 "status": "OK",
@@ -178,7 +178,7 @@ def test_fetch_gate_result_skips_issue_fetch_on_success(
 ) -> None:
     def _fake_fetch_qg(
         host: str, token: str, project: str, branch: str, **kwargs: Any
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         return {
             "projectStatus": {
                 "status": "OK",
@@ -208,7 +208,7 @@ def test_fetch_gate_result_fetches_issues_on_failure(
 ) -> None:
     def _fake_fetch_qg(
         host: str, token: str, project: str, branch: str, **kwargs: Any
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         return {
             "projectStatus": {
                 "status": "ERROR",
@@ -252,7 +252,7 @@ def test_run_scan_for_gate_always_passes_explicit_coverage_path(
         captured.update(kwargs)
 
     monkeypatch.setattr(gate_check, "run_scan", _fake_run_scan)
-    monkeypatch.setattr(gate_check, "read_project_properties", lambda: {})
+    monkeypatch.setattr(gate_check, "read_project_properties", dict)
     monkeypatch.setattr(gate_check, "discover_report_task", lambda **_: ({}, None))
     monkeypatch.setenv("SONAR_TMPDIR", str(tmp_path))
 
@@ -298,7 +298,7 @@ def test_run_scan_for_gate_uses_slim_project_workspace_for_file_sources(
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(gate_check, "run_scan", _fake_run_scan)
-    monkeypatch.setattr(gate_check, "read_project_properties", lambda: {})
+    monkeypatch.setattr(gate_check, "read_project_properties", dict)
     monkeypatch.setattr(gate_check, "discover_report_task", lambda **_: ({}, None))
     monkeypatch.setenv("SONAR_TMPDIR", str(tmp_path / "sonar-tmp"))
 

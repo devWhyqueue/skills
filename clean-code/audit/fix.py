@@ -7,24 +7,23 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Tuple
 
 
 @dataclass
 class FixResult:
     file: str
     changed: bool
-    actions: List[str]
+    actions: list[str]
 
 
-def run(cmd: List[str], env: dict | None = None) -> Tuple[int, str, str]:
+def run(cmd: list[str], env: dict | None = None) -> tuple[int, str, str]:
     p = subprocess.run(
-        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env
+        cmd, check=False, capture_output=True, text=True, env=env
     )
     return p.returncode, p.stdout, p.stderr
 
 
-def tool_cmd(tool: str) -> List[str]:
+def tool_cmd(tool: str) -> list[str]:
     """Resolve a console script from this skill's `.venv` (no PATH fallbacks)."""
     exe_suffix = ".exe" if os.name == "nt" else ""
     sibling = Path(sys.executable).with_name(f"{tool}{exe_suffix}")
@@ -107,7 +106,7 @@ def replace_print_with_logger(source: str) -> str:
     return "\n".join(out_lines) + ("\n" if source.endswith("\n") else "")
 
 
-def ruff_fix_and_format(files: List[str]) -> None:
+def ruff_fix_and_format(files: list[str]) -> None:
     """
     Ruff is our main mechanical enforcer:
     - fixes unused imports, trivial style issues
@@ -126,8 +125,8 @@ def ruff_fix_and_format(files: List[str]) -> None:
     run(ruff + ["format", *files], env=env)
 
 
-def fix_files(files: List[str]) -> List[FixResult]:
-    results: List[FixResult] = []
+def fix_files(files: list[str]) -> list[FixResult]:
+    results: list[FixResult] = []
 
     for f in files:
         path = Path(f)
@@ -140,7 +139,7 @@ def fix_files(files: List[str]) -> List[FixResult]:
         after2 = replace_print_with_logger(after)
 
         changed = after2 != before
-        actions: List[str] = []
+        actions: list[str] = []
         if after != before:
             actions.append("add_logging_scaffold")
         if after2 != after:

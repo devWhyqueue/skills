@@ -24,7 +24,7 @@ def test_run_scan_success(monkeypatch: pytest.MonkeyPatch) -> None:
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
     monkeypatch.setattr(subprocess, "run", _run)
-    monkeypatch.setattr(scan_mod, "read_project_properties", lambda: {})
+    monkeypatch.setattr(scan_mod, "read_project_properties", dict)
     result = scan_mod.run_scan("token", "main")
     assert result.returncode == 0
 
@@ -38,7 +38,7 @@ def test_run_scan_with_pr_key(monkeypatch: pytest.MonkeyPatch) -> None:
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
     monkeypatch.setattr(subprocess, "run", _run)
-    monkeypatch.setattr(scan_mod, "read_project_properties", lambda: {})
+    monkeypatch.setattr(scan_mod, "read_project_properties", dict)
     scan_mod.run_scan(
         "token", "main",
         pull_request_key="42",
@@ -57,7 +57,7 @@ def test_run_scan_adds_default_props(monkeypatch: pytest.MonkeyPatch) -> None:
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
     monkeypatch.setattr(subprocess, "run", _run)
-    monkeypatch.setattr(scan_mod, "read_project_properties", lambda: {})
+    monkeypatch.setattr(scan_mod, "read_project_properties", dict)
     scan_mod.run_scan("token", "main")
     assert any("sonar.sourceEncoding" in str(c) for c in seen_cmd)
     assert any("sonar.scm.disabled=true" in str(c) for c in seen_cmd)
@@ -73,7 +73,7 @@ def test_run_scan_adds_inclusions(monkeypatch: pytest.MonkeyPatch) -> None:
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
     monkeypatch.setattr(subprocess, "run", _run)
-    monkeypatch.setattr(scan_mod, "read_project_properties", lambda: {})
+    monkeypatch.setattr(scan_mod, "read_project_properties", dict)
     scan_mod.run_scan("token", "main", inclusions="src/foo.py,src/bar.py")
     assert any(arg == "-Dsonar.inclusions=src/foo.py,src/bar.py" for arg in seen_cmd)
 
@@ -87,7 +87,7 @@ def test_run_scan_adds_project_base_dir(monkeypatch: pytest.MonkeyPatch) -> None
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
     monkeypatch.setattr(subprocess, "run", _run)
-    monkeypatch.setattr(scan_mod, "read_project_properties", lambda: {})
+    monkeypatch.setattr(scan_mod, "read_project_properties", dict)
     scan_mod.run_scan("token", "main", project_base_dir=Path("/tmp/scan-base"))
     assert "--sonar-project-base-dir" in seen_cmd
     assert str(Path("/tmp/scan-base")) in seen_cmd
@@ -104,7 +104,7 @@ def test_run_scan_disables_scanner_qualitygate_wait(
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
     monkeypatch.setattr(subprocess, "run", _run)
-    monkeypatch.setattr(scan_mod, "read_project_properties", lambda: {})
+    monkeypatch.setattr(scan_mod, "read_project_properties", dict)
 
     scan_mod.run_scan("token", "main")
 
@@ -124,7 +124,7 @@ def test_run_scan_skips_duplicate_inclusions_when_sources_match(
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
     monkeypatch.setattr(subprocess, "run", _run)
-    monkeypatch.setattr(scan_mod, "read_project_properties", lambda: {})
+    monkeypatch.setattr(scan_mod, "read_project_properties", dict)
 
     scan_mod.run_scan(
         "token",
@@ -152,7 +152,7 @@ def test_run_scan_timeout_includes_analysis_log_tail(
         raise subprocess.TimeoutExpired(cmd=cmd, timeout=kwargs["timeout"])
 
     monkeypatch.setattr(subprocess, "run", _run)
-    monkeypatch.setattr(scan_mod, "read_project_properties", lambda: {})
+    monkeypatch.setattr(scan_mod, "read_project_properties", dict)
 
     with pytest.raises(RuntimeError) as exc_info:
         scan_mod.run_scan(
@@ -182,7 +182,7 @@ def test_run_scan_timeout_ignores_stale_default_analysis_log(
         raise subprocess.TimeoutExpired(cmd=cmd, timeout=kwargs["timeout"])
 
     monkeypatch.setattr(subprocess, "run", _run)
-    monkeypatch.setattr(scan_mod, "read_project_properties", lambda: {})
+    monkeypatch.setattr(scan_mod, "read_project_properties", dict)
     monkeypatch.chdir(tmp_path)
 
     with pytest.raises(RuntimeError) as exc_info:

@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from audit.fix import run, tool_cmd
 
@@ -21,7 +21,7 @@ def _package_module_parts(path_obj: Path) -> list[str]:
     return list(reversed(module_parts)) if len(module_parts) > 1 else []
 
 
-def _coverage_module_from_path(path: str) -> Optional[str]:
+def _coverage_module_from_path(path: str) -> str | None:
     """Map a changed file path to the importable module name used by pytest-cov."""
     if not path.endswith(".py"):
         return None
@@ -46,14 +46,14 @@ def _coverage_module_from_path(path: str) -> Optional[str]:
     return ".".join(module_parts)
 
 
-def _cov_modules_from_changed_files(changed_files: List[str]) -> List[str]:
+def _cov_modules_from_changed_files(changed_files: list[str]) -> list[str]:
     """Return module names for changed .py files so coverage is restricted to those files only.
     Excludes __init__.py so empty package inits do not drag down the percentage.
     """
     if not changed_files:
         return []
     seen: set[str] = set()
-    out: List[str] = []
+    out: list[str] = []
     for f in changed_files:
         mod = _coverage_module_from_path(f)
         if mod is None:
@@ -64,7 +64,7 @@ def _cov_modules_from_changed_files(changed_files: List[str]) -> List[str]:
     return sorted(out)
 
 
-def _coverage_package_roots(changed_files: List[str]) -> List[str]:
+def _coverage_package_roots(changed_files: list[str]) -> list[str]:
     """Return one coverage target per top-level changed package.
 
     pytest-cov accepts multiple ``--cov`` options, but passing every nested
@@ -79,7 +79,7 @@ def _coverage_package_roots(changed_files: List[str]) -> List[str]:
     )
 
 
-def _parse_coverage_pct(stdout: str) -> Optional[float]:
+def _parse_coverage_pct(stdout: str) -> float | None:
     """Extract total coverage percentage from pytest-cov stdout.
     Tries the TOTAL table line first, then fallback to 'Total coverage: xx%' (e.g. on failure).
     """
@@ -104,14 +104,14 @@ def _parse_coverage_pct(stdout: str) -> Optional[float]:
 
 
 def _build_pytest_cmd(
-    changed_files: List[str], coverage_fail_under: int
-) -> Tuple[List[str], Optional[str]]:
+    changed_files: list[str], coverage_fail_under: int
+) -> tuple[list[str], str | None]:
     """Build pytest command and optional coverage report path.
     Coverage is restricted to top-level packages containing changed .py files.
     When coverage_fail_under is 0, coverage is reported but no threshold is enforced.
     """
-    cmd: List[str] = [*tool_cmd("pytest"), "-q", "--tb=short"]
-    coverage_report_path: Optional[str] = None
+    cmd: list[str] = [*tool_cmd("pytest"), "-q", "--tb=short"]
+    coverage_report_path: str | None = None
     coverage_packages = _coverage_package_roots(changed_files)
     if coverage_packages:
         for package in coverage_packages:
@@ -128,11 +128,11 @@ def _pytest_report_dict(
     code: int,
     out: str,
     err: str,
-    coverage_pct: Optional[float],
-    coverage_report_path: Optional[str],
-) -> Dict[str, Any]:
+    coverage_pct: float | None,
+    coverage_report_path: str | None,
+) -> dict[str, Any]:
     """Build report dict and set summary from run result."""
-    report: Dict[str, Any] = {
+    report: dict[str, Any] = {
         "tool": "pytest",
         "exit_code": code,
         "stdout": out,
@@ -153,10 +153,10 @@ def _pytest_report_dict(
 def run_pytest_gate(
     *,
     enabled: bool,
-    changed_files: List[str],
-    package_dir: Optional[Path] = None,
+    changed_files: list[str],
+    package_dir: Path | None = None,
     coverage_fail_under: int = 0,
-) -> Tuple[Optional[Dict[str, Any]], Optional[str], bool]:
+) -> tuple[dict[str, Any] | None, str | None, bool]:
     """Run pytest with coverage on changed packages; require passing tests.
     When coverage_fail_under > 0, also require that coverage meets the threshold."""
     if not enabled:

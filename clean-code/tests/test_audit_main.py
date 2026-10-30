@@ -1,7 +1,6 @@
 """Tests for audit.__main__ (main)."""
 from __future__ import annotations
 
-
 import pytest
 
 from audit.__main__ import main
@@ -10,7 +9,7 @@ from audit.__main__ import main
 def test_main_pass_no_violations(monkeypatch: pytest.MonkeyPatch) -> None:
     """main returns 0 when no violations."""
     monkeypatch.setattr(
-        "audit.__main__.uncommitted_changed_files", lambda: []
+        "audit.__main__.uncommitted_changed_files", list
     )
     monkeypatch.setattr(
         "audit.__main__.filter_python_files", lambda x: []
@@ -47,7 +46,7 @@ def test_main_fail_with_violations(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_main_json_flag(monkeypatch: pytest.MonkeyPatch) -> None:
     """main with --json parses args and runs (no crash)."""
     monkeypatch.setattr(
-        "audit.__main__.uncommitted_changed_files", lambda: []
+        "audit.__main__.uncommitted_changed_files", list
     )
     monkeypatch.setattr(
         "audit.__main__.filter_python_files", lambda x: []

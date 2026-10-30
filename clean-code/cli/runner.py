@@ -5,16 +5,15 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Optional
+from typing import Any
 
-from cli.scope import derive_scope_from_files, resolve_package_dir
 from audit import audit_python_files
 from audit.files import exclude_test_folders, filter_python_files, is_within_dir
 from audit.fix import fix_files
-from git import branch_changed_files, uncommitted_changed_files
-
 from cli.gates import run_gates
 from cli.output import format_report
+from cli.scope import derive_scope_from_files, resolve_package_dir
+from git import branch_changed_files, uncommitted_changed_files
 
 logger = logging.getLogger(__name__)
 
@@ -23,14 +22,14 @@ def _print_report(report: dict[str, Any], *, as_json: bool) -> None:
     logger.info(format_report(report, as_json=as_json))
 
 
-def _resolve_package_dir(scope: str) -> Optional[Path]:
+def _resolve_package_dir(scope: str) -> Path | None:
     if not str(scope).strip() or str(scope).strip().upper() == "AUTO":
         return None
     return resolve_package_dir(scope)
 
 
 def _list_changed_python_files(
-    *, package_dir: Optional[Path], review: bool = False
+    *, package_dir: Path | None, review: bool = False
 ) -> list[str]:
     changed = branch_changed_files() if review else uncommitted_changed_files()
     files = exclude_test_folders(filter_python_files(changed))
@@ -40,7 +39,7 @@ def _list_changed_python_files(
 
 
 def _run_fix_loop(
-    args: SimpleNamespace, files: list[str], *, package_dir: Optional[Path]
+    args: SimpleNamespace, files: list[str], *, package_dir: Path | None
 ) -> tuple[list[str], list[Any], list[str]]:
     fixed_files: list[str] = []
     files, violations = audit_python_files(files, package_dir=package_dir)
@@ -60,7 +59,7 @@ def _run_fix_loop(
     return files, violations, fixed_files
 
 
-def _duration_from_report(report: Any) -> Optional[float]:
+def _duration_from_report(report: Any) -> float | None:
     if not isinstance(report, dict):
         return None
     duration = report.get("duration_sec")
@@ -71,12 +70,12 @@ def _duration_from_report(report: Any) -> Optional[float]:
 
 def _stage_durations(
     *,
-    audit_duration_sec: Optional[float] = None,
+    audit_duration_sec: float | None = None,
     vulture_report: Any = None,
     pyright_report: Any = None,
     pytest_report: Any = None,
     sonar_report: Any = None,
-    existing: Optional[dict[str, Any]] = None,
+    existing: dict[str, Any] | None = None,
 ) -> dict[str, float]:
     durations: dict[str, float] = {}
     if isinstance(existing, dict):
@@ -120,7 +119,7 @@ def _run_standard_pipeline(args: SimpleNamespace) -> tuple[int, dict[str, Any]]:
 
     fixed_files: list[str] = []
     violations: list[Any] = []
-    audit_duration_sec: Optional[float] = None
+    audit_duration_sec: float | None = None
     if args.audit:
         audit_start = time.perf_counter()
         files, violations, fixed_files = _run_fix_loop(
@@ -195,7 +194,7 @@ def run(args: SimpleNamespace) -> int:
         code, report = _run_all_stages(args)
         _print_report(report, as_json=bool(getattr(args, "as_json", False)))
         return code
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - any crash must map to exit code 3
         _print_report(
             {"status": "fail", "summary": f"Internal error: {type(e).__name__}: {e}"},
             as_json=bool(getattr(args, "as_json", False)),

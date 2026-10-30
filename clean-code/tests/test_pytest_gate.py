@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, List, Tuple
+from typing import Any
 
 import pytest
 
@@ -132,10 +132,10 @@ def test_run_pytest_gate_disabled() -> None:
 def test_run_pytest_gate_no_tests_collected(monkeypatch: pytest.MonkeyPatch) -> None:
     """No tests collected is treated as pass; report still reflects it."""
 
-    def _fake_tool_cmd(_: str) -> List[str]:
+    def _fake_tool_cmd(_: str) -> list[str]:
         return ["pytest"]
 
-    def _fake_run(cmd: List[str], env: Any = None) -> Tuple[int, str, str]:
+    def _fake_run(cmd: list[str], env: Any = None) -> tuple[int, str, str]:
         return pytest_gate.PYTEST_EXIT_NO_TESTS_COLLECTED, "", ""
 
     monkeypatch.setattr(pytest_gate, "tool_cmd", _fake_tool_cmd)
@@ -151,10 +151,10 @@ def test_run_pytest_gate_no_tests_collected(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_run_pytest_gate_success_with_coverage(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _fake_tool_cmd(_: str) -> List[str]:
+    def _fake_tool_cmd(_: str) -> list[str]:
         return ["pytest"]
 
-    def _fake_run(cmd: List[str], env: Any = None) -> Tuple[int, str, str]:
+    def _fake_run(cmd: list[str], env: Any = None) -> tuple[int, str, str]:
         return 0, "TOTAL  92%\n", ""
 
     monkeypatch.setattr(pytest_gate, "tool_cmd", _fake_tool_cmd)
@@ -170,15 +170,15 @@ def test_run_pytest_gate_success_with_coverage(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_run_pytest_gate_exit_nonzero(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _fake_tool_cmd(_: str) -> List[str]:
+    def _fake_tool_cmd(_: str) -> list[str]:
         return ["pytest"]
 
-    def _fake_run(cmd: List[str], env: Any = None) -> Tuple[int, str, str]:
+    def _fake_run(cmd: list[str], env: Any = None) -> tuple[int, str, str]:
         return 1, "", "some error"
 
     monkeypatch.setattr(pytest_gate, "tool_cmd", _fake_tool_cmd)
     monkeypatch.setattr(pytest_gate, "run", _fake_run)
-    report, summary, failed = pytest_gate.run_pytest_gate(
+    report, _summary, failed = pytest_gate.run_pytest_gate(
         enabled=True, changed_files=["x.py"]
     )
     assert failed is True
@@ -187,7 +187,7 @@ def test_run_pytest_gate_exit_nonzero(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_build_pytest_cmd_no_changed_files(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _fake_tool_cmd(_: str) -> List[str]:
+    def _fake_tool_cmd(_: str) -> list[str]:
         return ["pytest"]
 
     monkeypatch.setattr(pytest_gate, "tool_cmd", _fake_tool_cmd)
@@ -198,7 +198,7 @@ def test_build_pytest_cmd_no_changed_files(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_build_pytest_cmd_with_changed_files(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _fake_tool_cmd(_: str) -> List[str]:
+    def _fake_tool_cmd(_: str) -> list[str]:
         return ["pytest"]
 
     monkeypatch.setattr(pytest_gate, "tool_cmd", _fake_tool_cmd)
@@ -218,7 +218,7 @@ def test_build_pytest_cmd_coalesces_nested_modules(
 ) -> None:
     """Nested changed modules share one coverage package target."""
 
-    def _fake_tool_cmd(_: str) -> List[str]:
+    def _fake_tool_cmd(_: str) -> list[str]:
         return ["pytest"]
 
     package = tmp_path / "benchmark"

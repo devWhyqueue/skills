@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def _run(cmd: list[str]) -> str:
-    p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    p = subprocess.run(cmd, check=False, capture_output=True, text=True)
     if p.returncode != 0:
         stderr = (p.stderr or "").strip()
         raise RuntimeError(f"Command failed: {' '.join(cmd)}\n{stderr}")
@@ -46,7 +46,7 @@ def branch_changed_files(base: str = "main") -> list[str]:
 def run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     """Run a command and return the result without raising on non-zero exit."""
     return subprocess.run(
-        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        cmd, check=False, capture_output=True, text=True
     )
 
 

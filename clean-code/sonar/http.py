@@ -5,7 +5,7 @@ import logging
 import time
 import urllib.parse
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import requests
 import truststore
@@ -27,7 +27,7 @@ class SonarIssue:
     severity: str
     message: str
     component: str
-    line: Optional[int]
+    line: int | None
     type: str
 
     def __repr__(self) -> str:
@@ -41,9 +41,9 @@ class SonarIssue:
 class SonarGateResult:
     status: str
     raw_status: str
-    conditions: List[Dict[str, Any]]
-    issues: List[SonarIssue]
-    issues_stats: Dict[str, int]
+    conditions: list[dict[str, Any]]
+    issues: list[SonarIssue]
+    issues_stats: dict[str, int]
 
 
 def _component_path(component: str) -> str:
@@ -80,7 +80,7 @@ def _is_exempt_from_sonar_s138(source: str, line: int) -> bool:
     return False
 
 
-def _http_get_json(url: str, token: str) -> Dict[str, Any]:
+def _http_get_json(url: str, token: str) -> dict[str, Any]:
     """GET *url* with token auth and return parsed JSON."""
     resp = requests.get(
         url,
@@ -97,7 +97,7 @@ def _http_get_json(url: str, token: str) -> Dict[str, Any]:
 
 
 def _http_get_json_with_params(
-    base_url: str, token: str, params: Dict[str, Any]
-) -> Dict[str, Any]:
+    base_url: str, token: str, params: dict[str, Any]
+) -> dict[str, Any]:
     url = f"{base_url}?{urllib.parse.urlencode({**params, '_ts': time.time_ns()})}"
     return _http_get_json(url, token)

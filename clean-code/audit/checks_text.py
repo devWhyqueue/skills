@@ -75,8 +75,8 @@ def _file_level_violation_tuples(
             (
                 "structure.file_max_loc",
                 None,
-                f"File has {loc} post-Ruff lines (max {MAX_FILE_LINES}; "
-                f"cut/extract {over_by}; don't reformat).",
+                (f"File has {loc} post-Ruff lines (max {MAX_FILE_LINES}; "
+                f"cut/extract {over_by}; don't reformat)."),
                 None,
             )
         )

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 import pytest
 
@@ -35,19 +35,19 @@ def test_build_vulture_cmd_excludes_test_dirs(monkeypatch: pytest.MonkeyPatch) -
         assert "*/tests/*" in patterns
 
 
-def _vulture_exclude_patterns(cmd: List[str]) -> List[str]:
-    patterns: List[str] = []
+def _vulture_exclude_patterns(cmd: list[str]) -> list[str]:
+    patterns: list[str] = []
     for index, item in enumerate(cmd):
         if item == "--exclude":
             patterns.extend(cmd[index + 1].split(","))
     return patterns
 
 
-def _fake_run_success(cmd: List[str]) -> Tuple[int, str, str]:
+def _fake_run_success(cmd: list[str]) -> tuple[int, str, str]:
     return 0, "", ""
 
 
-def _fake_run_with_issue(cmd: List[str]) -> Tuple[int, str, str]:
+def _fake_run_with_issue(cmd: list[str]) -> tuple[int, str, str]:
     line = "x.py:10: unused function 'foo' (60% confidence)"
     return 3, f"{line}\n", ""
 
@@ -62,12 +62,12 @@ def test_run_vulture_gate_disabled() -> None:
 
 
 def test_run_vulture_gate_no_issues(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _fake_tool_cmd(_: str) -> List[str]:
+    def _fake_tool_cmd(_: str) -> list[str]:
         return ["vulture"]
 
     def _fake_run(
-        cmd: List[str], env: Dict[str, Any] | None = None
-    ) -> Tuple[int, str, str]:
+        cmd: list[str], env: dict[str, Any] | None = None
+    ) -> tuple[int, str, str]:
         _ = env
         return _fake_run_success(cmd)
 
@@ -83,12 +83,12 @@ def test_run_vulture_gate_no_issues(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_run_vulture_gate_with_issue(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _fake_tool_cmd(_: str) -> List[str]:
+    def _fake_tool_cmd(_: str) -> list[str]:
         return ["vulture"]
 
     def _fake_run(
-        cmd: List[str], env: Dict[str, Any] | None = None
-    ) -> Tuple[int, str, str]:
+        cmd: list[str], env: dict[str, Any] | None = None
+    ) -> tuple[int, str, str]:
         _ = env
         return _fake_run_with_issue(cmd)
 
@@ -116,12 +116,12 @@ def test_run_vulture_gate_issue_outside_changed_filtered_out(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Issue in a file not in changed_files is filtered out; gate passes."""
-    def _fake_tool_cmd(_: str) -> List[str]:
+    def _fake_tool_cmd(_: str) -> list[str]:
         return ["vulture"]
 
     def _fake_run(
-        cmd: List[str], env: Dict[str, Any] | None = None
-    ) -> Tuple[int, str, str]:
+        cmd: list[str], env: dict[str, Any] | None = None
+    ) -> tuple[int, str, str]:
         _ = env
         # Vulture reports dead code in other.py; we only changed x.py
         line = "other.py:5: unused function 'bar' (60% confidence)"
@@ -142,19 +142,19 @@ def test_run_vulture_gate_issue_in_changed_but_outside_scope_filtered_out(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Issue in a changed file that is outside package_dir is filtered out."""
-    def _fake_tool_cmd(_: str) -> List[str]:
+    def _fake_tool_cmd(_: str) -> list[str]:
         return ["vulture"]
 
     def _fake_run(
-        cmd: List[str], env: Dict[str, Any] | None = None
-    ) -> Tuple[int, str, str]:
+        cmd: list[str], env: dict[str, Any] | None = None
+    ) -> tuple[int, str, str]:
         _ = env
         line = "other/pkg.py:5: unused function 'bar' (60% confidence)"
         return 3, f"{line}\n", ""
 
     monkeypatch.setattr(vulture_gate, "tool_cmd", _fake_tool_cmd)
     monkeypatch.setattr(vulture_gate, "run", _fake_run)
-    report, summary, failed = vulture_gate.run_vulture_gate(
+    report, _summary, failed = vulture_gate.run_vulture_gate(
         enabled=True,
         changed_files=["other/pkg.py", "src/data_pipelines/dags/abr1/ingestion.py"],
         package_dir=Path("src/data_pipelines"),

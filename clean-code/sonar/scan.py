@@ -4,10 +4,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import List, Optional
 
 from .props import discover_report_task, read_project_properties, resolve_path
-
 
 _PYSONAR_BOOTSTRAP = (
     "import truststore; truststore.inject_into_ssl(); "
@@ -22,7 +20,7 @@ DEFAULT_SCAN_TIMEOUT_SECONDS = 1200
 ANALYSIS_LOG_TAIL_LINES = 20
 
 
-def _venv_tool_cmd(tool: str) -> List[str]:
+def _venv_tool_cmd(tool: str) -> list[str]:
     """
     Resolve a console script from this skill's `.venv`.
 
@@ -55,7 +53,7 @@ def _scan_timeout_seconds() -> int:
 
 def _analysis_log_tail(
     *,
-    scanner_working_directory: Optional[Path],
+    scanner_working_directory: Path | None,
     props: dict[str, str],
 ) -> str:
     base_dir = Path.cwd()
@@ -95,18 +93,18 @@ def _analysis_log_tail(
 def run_scan(
     token: str,
     branch: str,
-    reference_branch: Optional[str] = None,
-    project_base_dir: Optional[Path] = None,
-    scanner_metadata_path: Optional[Path] = None,
-    scanner_working_directory: Optional[Path] = None,
-    pull_request_key: Optional[str] = None,
-    pull_request_branch: Optional[str] = None,
-    pull_request_base: Optional[str] = None,
-    host_url: Optional[str] = None,
-    project_key: Optional[str] = None,
-    sources: Optional[str] = None,
-    inclusions: Optional[str] = None,
-    extra_args: Optional[List[str]] = None,
+    reference_branch: str | None = None,
+    project_base_dir: Path | None = None,
+    scanner_metadata_path: Path | None = None,
+    scanner_working_directory: Path | None = None,
+    pull_request_key: str | None = None,
+    pull_request_branch: str | None = None,
+    pull_request_base: str | None = None,
+    host_url: str | None = None,
+    project_key: str | None = None,
+    sources: str | None = None,
+    inclusions: str | None = None,
+    extra_args: list[str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     extra_args = extra_args or []
 
@@ -179,8 +177,8 @@ def run_scan(
     try:
         p = subprocess.run(
             cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            check=False,
+            capture_output=True,
             text=True,
             env=env,
             timeout=timeout_seconds,

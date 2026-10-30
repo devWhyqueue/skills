@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 
@@ -21,9 +21,9 @@ def test_run_sonar_gate_strips_embedded_property_prefix_from_env(
         class _Gate:
             status = "OK"
             raw_status = "OK"
-            conditions: list[dict[str, Any]] = []
-            issues: list[Any] = []
-            issues_stats: dict[str, int] = {}
+            conditions: ClassVar[list[dict[str, Any]]] = []
+            issues: ClassVar[list[Any]] = []
+            issues_stats: ClassVar[dict[str, int]] = {}
 
         return _Gate()
 

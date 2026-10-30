@@ -21,9 +21,7 @@ def all_args_typed(func: ast.FunctionDef) -> bool:
             return True
         if isinstance(ann, ast.Name) and ann.id == "Any":
             return True
-        if isinstance(ann, ast.Attribute) and ann.attr == "Any":
-            return True
-        return False
+        return bool(isinstance(ann, ast.Attribute) and ann.attr == "Any")
 
     for arg in func.args.args:
         if arg.arg in {"self", "cls"}:
@@ -31,10 +29,7 @@ def all_args_typed(func: ast.FunctionDef) -> bool:
         if is_any_or_missing(arg.annotation):
             return False
 
-    if is_any_or_missing(func.returns):
-        return False
-
-    return True
+    return not is_any_or_missing(func.returns)
 
 
 def function_param_count(func: ast.FunctionDef) -> int:
@@ -216,11 +211,11 @@ def detect_non_snake_case_identifiers(tree: ast.AST) -> list[tuple[int, str]]:
 
     for node in ast.walk(tree):
         if isinstance(node, ast.FunctionDef):
-            if not (node.name.startswith("__") and node.name.endswith("__")):
-                if not is_snake(node.name):
-                    hits.add(
-                        (getattr(node, "lineno", None) or 1, f"def {node.name}(...)")
-                    )
+            is_dunder = node.name.startswith("__") and node.name.endswith("__")
+            if not is_dunder and not is_snake(node.name):
+                hits.add(
+                    (getattr(node, "lineno", None) or 1, f"def {node.name}(...)")
+                )
 
             args = node.args
             all_params: list[ast.arg] = (

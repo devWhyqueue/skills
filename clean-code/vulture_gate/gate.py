@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any
 
 from audit.fix import run, tool_cmd
-
 
 # Glob patterns to exclude dirs whose name starts with a dot (e.g. .venv, .git).
 # Used when scanning from "." so Vulture does not recurse into them.
@@ -15,7 +14,7 @@ _EXCLUDE_DOT_DIRS = (".*", "*/.?*")
 _EXCLUDE_TEST_DIRS = ("test/*", "tests/*", "*/test/*", "*/tests/*")
 
 
-def _default_scan_paths() -> List[str]:
+def _default_scan_paths() -> list[str]:
     """Default paths for Vulture: src/ if present (avoids .venv etc.), else ."""
     src = Path("src")
     if src.exists() and src.is_dir():
@@ -23,12 +22,12 @@ def _default_scan_paths() -> List[str]:
     return ["."]
 
 
-def _build_vulture_cmd(scan_paths: List[str]) -> List[str]:
-    cmd: List[str] = [*tool_cmd("vulture")]
+def _build_vulture_cmd(scan_paths: list[str]) -> list[str]:
+    cmd: list[str] = [*tool_cmd("vulture")]
     config = Path("pyproject.toml")
     if config.exists():
         cmd.extend(["--config", str(config)])
-    excludes: List[str] = []
+    excludes: list[str] = []
     # When scanning "." avoid recursing into dot-prefixed dirs (.venv, .git, etc.)
     if "." in scan_paths:
         excludes.extend(_EXCLUDE_DOT_DIRS)
@@ -40,14 +39,14 @@ def _build_vulture_cmd(scan_paths: List[str]) -> List[str]:
     return cmd
 
 
-def _parse_vulture_scope(vulture_scope: str) -> List[str]:
+def _parse_vulture_scope(vulture_scope: str) -> list[str]:
     """Parse comma-separated Vulture scan paths."""
     if not vulture_scope.strip():
         return []
     return [part.strip() for part in vulture_scope.split(",") if part.strip()]
 
 
-def _ensure_scope_coverage(scan_paths: List[str], package_dir: Optional[Path]) -> List[str]:
+def _ensure_scope_coverage(scan_paths: list[str], package_dir: Path | None) -> list[str]:
     """Ensure scan roots are not narrower than package scope."""
     if package_dir is None:
         return scan_paths
@@ -61,7 +60,7 @@ def _ensure_scope_coverage(scan_paths: List[str], package_dir: Optional[Path]) -
     return [*scan_paths, package_scope]
 
 
-def _resolve_scan_paths(vulture_scope: str, package_dir: Optional[Path]) -> List[str]:
+def _resolve_scan_paths(vulture_scope: str, package_dir: Path | None) -> list[str]:
     """Resolve final Vulture scan roots from user override + defaults."""
     requested = _parse_vulture_scope(vulture_scope)
     if requested:
@@ -80,13 +79,13 @@ def _is_under_path(normalized_file: str, package_dir: Path) -> bool:
 
 
 def _filter_issues_to_changed(
-    issues: List[Dict[str, Any]],
-    changed_files: List[str],
-    package_dir: Optional[Path] = None,
-) -> List[Dict[str, Any]]:
+    issues: list[dict[str, Any]],
+    changed_files: list[str],
+    package_dir: Path | None = None,
+) -> list[dict[str, Any]]:
     """Keep only issues in changed files and, if scope set, within package_dir."""
-    changed_set: Set[str] = {_normalize_path(f) for f in changed_files}
-    result: List[Dict[str, Any]] = []
+    changed_set: set[str] = {_normalize_path(f) for f in changed_files}
+    result: list[dict[str, Any]] = []
     for i in issues:
         norm = _normalize_path(i["file"])
         if norm not in changed_set:
@@ -97,7 +96,7 @@ def _filter_issues_to_changed(
     return result
 
 
-def _parse_vulture_issue_line(line: str) -> Optional[Dict[str, Any]]:
+def _parse_vulture_issue_line(line: str) -> dict[str, Any] | None:
     text = line.strip()
     if not text or "confidence" not in text:
         return None
@@ -116,7 +115,7 @@ def _parse_vulture_issue_line(line: str) -> Optional[Dict[str, Any]]:
         kind = usage_match.group(1)
         name = usage_match.group(2)
     line_number = int(line_text) if line_text.isdigit() else None
-    issue: Dict[str, Any] = {
+    issue: dict[str, Any] = {
         "file": file_path,
         "line": line_number,
         "name": name,
@@ -126,8 +125,8 @@ def _parse_vulture_issue_line(line: str) -> Optional[Dict[str, Any]]:
     return issue
 
 
-def _parse_vulture_output(output: str) -> List[Dict[str, Any]]:
-    issues: List[Dict[str, Any]] = []
+def _parse_vulture_output(output: str) -> list[dict[str, Any]]:
+    issues: list[dict[str, Any]] = []
     for raw_line in output.splitlines():
         issue = _parse_vulture_issue_line(raw_line)
         if issue is not None:
@@ -138,10 +137,10 @@ def _parse_vulture_output(output: str) -> List[Dict[str, Any]]:
 def run_vulture_gate(
     *,
     enabled: bool,
-    changed_files: List[str],
-    package_dir: Optional[Path] = None,
+    changed_files: list[str],
+    package_dir: Path | None = None,
     vulture_scope: str = "",
-) -> Tuple[Optional[Dict[str, Any]], Optional[str], bool]:
+) -> tuple[dict[str, Any] | None, str | None, bool]:
     """Run Vulture on the full project (default src/), then report only issues in changed files (and scope).
 
     Vulture is run on src/ if present (to avoid .venv and other large dirs), else
@@ -160,7 +159,7 @@ def run_vulture_gate(
     if not enabled:
         return None, None, False
     if not changed_files:
-        report: Dict[str, Any] = {"tool": "vulture", "exit_code": 0, "issues": []}
+        report: dict[str, Any] = {"tool": "vulture", "exit_code": 0, "issues": []}
         return report, None, False
     scan_paths = _resolve_scan_paths(vulture_scope, package_dir)
     cmd = _build_vulture_cmd(scan_paths)

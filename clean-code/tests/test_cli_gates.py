@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Optional
+from typing import Any
 
 import pytest
 
@@ -12,14 +12,14 @@ import cli.gates as gates_mod
 
 def test_run_gates_vulture_fail(monkeypatch: pytest.MonkeyPatch) -> None:
     def _fake_vulture(
-        *, enabled: bool, changed_files: list, package_dir: Optional[Path] = None, **_: Any
-    ) -> tuple[Optional[Any], Optional[str], bool]:
+        *, enabled: bool, changed_files: list, package_dir: Path | None = None, **_: Any
+    ) -> tuple[Any | None, str | None, bool]:
         return {"tool": "vulture"}, "Vulture failed.", True
 
-    def _fake_pyright(*, enabled: bool, changed_files: list) -> tuple[None, None, False]:
+    def _fake_pyright(*, enabled: bool, changed_files: list) -> tuple[None, None, bool]:
         return None, None, False
 
-    def _fake_pytest(*, enabled: bool, changed_files: list, package_dir: Optional[Path], **kwargs: Any) -> tuple[None, None, bool]:
+    def _fake_pytest(*, enabled: bool, changed_files: list, package_dir: Path | None, **kwargs: Any) -> tuple[None, None, bool]:
         return None, None, False
 
     monkeypatch.setattr(gates_mod, "run_vulture_gate", _fake_vulture)
@@ -28,7 +28,7 @@ def test_run_gates_vulture_fail(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gates_mod, "run_sonar_gate", lambda *a, **k: (None, None, False))
 
     args = SimpleNamespace(vulture=True, pyright=True, pytest=True, sonar=False)
-    status, summary, v, pr, py, so = gates_mod.run_gates(
+    status, summary, v, _pr, _py, _so = gates_mod.run_gates(
         args, ["x.py"], None, "pass", "ok"
     )
     assert status == "fail"
@@ -39,7 +39,7 @@ def test_run_gates_vulture_fail(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_run_gates_all_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     def _fake_vulture(
-        *, enabled: bool, changed_files: list, package_dir: Optional[Path] = None, **_: Any
+        *, enabled: bool, changed_files: list, package_dir: Path | None = None, **_: Any
     ) -> tuple[dict, None, bool]:
         return {"tool": "vulture"}, None, False
 
@@ -55,7 +55,7 @@ def test_run_gates_all_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gates_mod, "run_sonar_gate", lambda *a, **k: (None, None, False))
 
     args = SimpleNamespace(vulture=True, pyright=True, pytest=True, sonar=False)
-    status, summary, v, pr, py, so = gates_mod.run_gates(
+    status, _summary, v, pr, py, _so = gates_mod.run_gates(
         args, ["x.py"], None, "pass", "ok"
     )
     assert status == "pass"

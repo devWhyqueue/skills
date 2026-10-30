@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 from dataclasses import asdict
 from pathlib import Path
-from typing import Optional
 
 from sonar.gate_check import run_gate_check
 from sonar.http import SonarGateResult
@@ -24,8 +23,8 @@ DEFAULT_GATE_SCOPE = "new-code"
 def _run_gate_with_artifacts(
     host: str,
     project: str,
-    sources: Optional[str],
-    inclusions: Optional[str],
+    sources: str | None,
+    inclusions: str | None,
     token: str,
     branch: str,
 ) -> SonarGateResult:
@@ -51,7 +50,7 @@ def _run_gate_with_artifacts(
 
 def _sonar_gate_result(
     gate: SonarGateResult, report: dict[str, object]
-) -> tuple[dict[str, object], Optional[str], bool]:
+) -> tuple[dict[str, object], str | None, bool]:
     """Return (report, fail_msg or None, failed)."""
     if gate.status == "NONE" and DEFAULT_GATE_SCOPE == "new-code":
         msg = (
@@ -67,9 +66,9 @@ def _sonar_gate_result(
 def run_sonar_gate(
     *,
     enabled: bool,
-    package_dir: Optional[Path],
-    changed_files: Optional[list[str]] = None,
-) -> tuple[Optional[dict[str, object]], Optional[str], bool]:
+    package_dir: Path | None,
+    changed_files: list[str] | None = None,
+) -> tuple[dict[str, object] | None, str | None, bool]:
     """Run Sonar quality gate; return (report, error_summary, failed)."""
     if not enabled:
         return None, None, False

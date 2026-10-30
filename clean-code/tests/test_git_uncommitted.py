@@ -10,9 +10,11 @@ from git import (
     _parse_porcelain_status,
     branch_changed_files,
     current_branch,
-    run as git_run,
     status_entries,
     uncommitted_changed_files,
+)
+from git import (
+    run as git_run,
 )
 
 

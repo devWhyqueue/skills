@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Optional
 
 from audit.fix import run, tool_cmd
 
@@ -11,7 +10,7 @@ DEFAULT_PYRIGHT_LEVEL = "warning"
 _PYRIGHT_LEVELS = {"error", "warning"}
 
 
-def _resolve_pyright_config(path: str) -> Optional[Path]:
+def _resolve_pyright_config(path: str) -> Path | None:
     if not path:
         return None
     candidate = Path(path)
@@ -23,8 +22,8 @@ def _resolve_pyright_config(path: str) -> Optional[Path]:
 def run_pyright_gate(
     *,
     enabled: bool,
-    changed_files: Optional[list[str]] = None,
-) -> tuple[Optional[dict[str, object]], Optional[str], bool]:
+    changed_files: list[str] | None = None,
+) -> tuple[dict[str, object] | None, str | None, bool]:
     if not enabled:
         return None, None, False
 

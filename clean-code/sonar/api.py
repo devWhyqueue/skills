@@ -3,15 +3,15 @@ from __future__ import annotations
 import logging
 import time
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
-from typing import Any, Dict, List, Optional
 
 from .http import (
+    SonarIssue,
     _component_path,
     _http_get_json,
     _http_get_json_with_params,
     _is_exempt_from_sonar_s138,
-    SonarIssue,
 )
 
 logger = logging.getLogger(__name__)
@@ -43,7 +43,7 @@ def _poll_ce_task_step(
     interval: int,
     *,
     attempt: int = 0,
-) -> tuple[bool, Dict[str, Any]]:
+) -> tuple[bool, dict[str, Any]]:
     """Poll once; return (True, task) if done, (False, {}) if need to retry."""
     payload = _http_get_json(_append_cache_buster(ce_task_url), token)
     task = payload.get("task", {})
@@ -69,7 +69,7 @@ def poll_ce_task(
     *,
     timeout: int = 300,
     interval: int = 5,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Poll the SonarQube Compute Engine task until it completes or times out.
 
     Args:
@@ -106,8 +106,8 @@ def fetch_quality_gate(
     project_key: str,
     branch: str,
     *,
-    analysis_id: Optional[str] = None,
-) -> Dict[str, Any]:
+    analysis_id: str | None = None,
+) -> dict[str, Any]:
     """Fetch quality gate project status from SonarQube API."""
     base = host_url.rstrip("/")
     params = {"projectKey": project_key, "branch": branch}
@@ -121,7 +121,7 @@ def fetch_quality_gate(
 
 def fetch_project_pull_requests(
     host_url: str, token: str, project_key: str
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Return list of pull requests for the project from SonarQube API."""
     base = host_url.rstrip("/")
     payload = _http_get_json_with_params(
@@ -138,15 +138,15 @@ def _fetch_issues(
     host_url: str,
     token: str,
     project_key: str,
-    search_params: Dict[str, Any],
+    search_params: dict[str, Any],
     page_size: int,
-) -> tuple[List[SonarIssue], Dict[str, int]]:
+) -> tuple[list[SonarIssue], dict[str, int]]:
     base = host_url.rstrip("/")
-    issues: List[SonarIssue] = []
+    issues: list[SonarIssue] = []
     page = 1
     raw_count = 0
     excluded_s138_decorated = 0
-    source_cache: Dict[str, str] = {}
+    source_cache: dict[str, str] = {}
 
     while True:
         payload = _http_get_json_with_params(
@@ -215,7 +215,7 @@ def fetch_new_issues(
     branch: str,
     *,
     page_size: int = 500,
-) -> tuple[List[SonarIssue], Dict[str, int]]:
+) -> tuple[list[SonarIssue], dict[str, int]]:
     """Fetch new-code issues for branch from SonarQube API."""
     issues, stats = _fetch_issues(
         host_url=host_url,
@@ -238,7 +238,7 @@ def fetch_pull_request_issues(
     pull_request_key: str,
     *,
     page_size: int = 500,
-) -> tuple[List[SonarIssue], Dict[str, int]]:
+) -> tuple[list[SonarIssue], dict[str, int]]:
     """Fetch issues for a pull request from SonarQube API."""
     issues, stats = _fetch_issues(
         host_url=host_url,

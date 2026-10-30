@@ -4,12 +4,11 @@ import os
 import re
 import shutil
 from pathlib import Path
-from typing import Dict, Optional, Tuple
 
 from git import current_branch
 
 
-def read_report_task(report_task_path: Path) -> Dict[str, str]:
+def read_report_task(report_task_path: Path) -> dict[str, str]:
     """Read report-task.txt and return key-value dict."""
     if report_task_path.name != "report-task.txt":
         raise RuntimeError(f"Expected a report-task.txt path, got: {report_task_path}")
@@ -18,7 +17,7 @@ def read_report_task(report_task_path: Path) -> Dict[str, str]:
             f"Missing report-task.txt (pysonar output): {report_task_path}"
         )
 
-    data: Dict[str, str] = {}
+    data: dict[str, str] = {}
     for line in report_task_path.read_text(
         encoding="utf-8", errors="replace"
     ).splitlines():
@@ -62,10 +61,10 @@ def strip_embedded_property(value: str, *, property_key: str) -> str:
 
 
 def _env_host_project_sources(
-    package_dir: Optional[Path],
-    props: Dict[str, str],
-    changed_files: Optional[list[str]] = None,
-) -> Tuple[str, str, str]:
+    package_dir: Path | None,
+    props: dict[str, str],
+    changed_files: list[str] | None = None,
+) -> tuple[str, str, str]:
     """Resolve host, project, sources from env and props."""
     env_host = strip_embedded_property(
         os.getenv("SONAR_HOST_URL") or "", property_key="sonar.host.url"
@@ -120,7 +119,7 @@ def _changed_source_paths(changed_files: list[str]) -> list[str]:
     )
 
 
-def changed_file_inclusions(changed_files: Optional[list[str]]) -> Optional[str]:
+def changed_file_inclusions(changed_files: list[str] | None) -> str | None:
     """Return a Sonar inclusions string for the exact changed files."""
     if not changed_files:
         return None
@@ -137,9 +136,9 @@ def changed_file_inclusions(changed_files: Optional[list[str]]) -> Optional[str]
 
 
 def resolve_sonar_env(
-    package_dir: Optional[Path],
-    changed_files: Optional[list[str]] = None,
-) -> Tuple[Optional[str], Optional[str], Optional[str], Optional[str], str]:
+    package_dir: Path | None,
+    changed_files: list[str] | None = None,
+) -> tuple[str | None, str | None, str | None, str | None, str]:
     """Resolve host, project, sources, token from env and props; return (host, project, sources, token, branch)."""
     sonar_token = (os.getenv("SONAR_TOKEN") or "").strip()
     if not sonar_token:
@@ -157,13 +156,13 @@ def resolve_sonar_env(
     )
 
 
-def snapshot_sonar_artifacts() -> Dict[str, bool]:
+def snapshot_sonar_artifacts() -> dict[str, bool]:
     """Return existence snapshot of .sonar, .scannerwork, .ruff_cache."""
     paths = [Path(".sonar"), Path(".scannerwork"), Path(".ruff_cache")]
     return {str(p): p.exists() for p in paths}
 
 
-def cleanup_sonar_artifacts(snapshot: Dict[str, bool]) -> None:
+def cleanup_sonar_artifacts(snapshot: dict[str, bool]) -> None:
     """Remove paths that did not exist before (from snapshot)."""
     for path_str, existed in snapshot.items():
         if existed:
@@ -179,8 +178,8 @@ def cleanup_sonar_artifacts(snapshot: Dict[str, bool]) -> None:
 
 
 def sonar_gate_misconfigured(
-    host: Optional[str], project: Optional[str], token: Optional[str]
-) -> Optional[Tuple[Dict[str, object], str, bool]]:
+    host: str | None, project: str | None, token: str | None
+) -> tuple[dict[str, object], str, bool] | None:
     """Return (report, msg, True) if config missing, else None."""
     if not token:
         return (
@@ -199,12 +198,12 @@ def sonar_gate_misconfigured(
 
 def read_project_properties(
     path: Path = Path("sonar-project.properties"),
-) -> Dict[str, str]:
+) -> dict[str, str]:
     """Read sonar-project.properties into a key-value dict."""
     if not path.exists():
         return {}
 
-    props: Dict[str, str] = {}
+    props: dict[str, str] = {}
     for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
@@ -223,15 +222,15 @@ def _ensure_report_task_path(path: Path) -> Path:
 
 def _report_task_candidates(
     base_dir: Path,
-    props: Dict[str, str],
-    scanner_metadata_path: Optional[Path],
-    scanner_working_directory: Optional[Path],
-    temp_dir: Optional[Path],
+    props: dict[str, str],
+    scanner_metadata_path: Path | None,
+    scanner_working_directory: Path | None,
+    temp_dir: Path | None,
 ) -> list[Path]:
     """Build list of candidate report-task paths."""
     candidates: list[Path] = []
 
-    def _add(p: Optional[Path]) -> None:
+    def _add(p: Path | None) -> None:
         if p is None:
             return
         path = _ensure_report_task_path(p)
@@ -255,11 +254,11 @@ def _report_task_candidates(
 def discover_report_task(
     *,
     base_dir: Path,
-    props: Dict[str, str],
-    scanner_metadata_path: Optional[Path],
-    scanner_working_directory: Optional[Path],
-    temp_dir: Optional[Path],
-) -> Tuple[Optional[Dict[str, str]], list[Path]]:
+    props: dict[str, str],
+    scanner_metadata_path: Path | None,
+    scanner_working_directory: Path | None,
+    temp_dir: Path | None,
+) -> tuple[dict[str, str] | None, list[Path]]:
     """Find report-task.txt from candidates; return (data, candidates) or (None, candidates)."""
     candidates = _report_task_candidates(
         base_dir, props, scanner_metadata_path, scanner_working_directory, temp_dir

@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
 
 from git import run as git_run
 
 
-def find_package_root(path: Path) -> Optional[Path]:
+def find_package_root(path: Path) -> Path | None:
     """Return the nearest parent directory containing __init__.py, or None."""
     cur = path.parent
     while cur != cur.parent:

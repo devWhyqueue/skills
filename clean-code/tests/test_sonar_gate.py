@@ -5,8 +5,8 @@ from typing import Any, cast
 
 import pytest
 
-from sonar.http import SonarGateResult, SonarIssue
 import sonar.gate as gate_mod
+from sonar.http import SonarGateResult, SonarIssue
 
 
 def test_build_sonar_report_dict() -> None:
@@ -59,7 +59,7 @@ def test_run_sonar_gate_disabled() -> None:
 
 def test_run_sonar_gate_misconfigured_no_token(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gate_mod, "resolve_sonar_env", lambda *a, **k: (None, None, None, "", "main"))
-    report, summary, failed = gate_mod.run_sonar_gate(
+    _report, summary, failed = gate_mod.run_sonar_gate(
         enabled=True, package_dir=None, changed_files=["x.py"]
     )
     assert failed is True
@@ -82,7 +82,7 @@ def test_sonar_gate_result_success(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gate_mod, "_run_gate_with_artifacts", _fake_artifact)
     from sonar.http import SonarGateResult
     monkeypatch.setattr(gate_mod, "SonarGateResult", SonarGateResult)
-    report, summary, failed = gate_mod.run_sonar_gate(
+    report, _summary, failed = gate_mod.run_sonar_gate(
         enabled=True, package_dir=None, changed_files=["x.py"]
     )
     assert failed is False

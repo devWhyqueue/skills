@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 from audit.auditor import (
     MAX_FUNCTION_PARAMS,
     MAX_PACKAGE_CHILDREN,
@@ -114,7 +113,7 @@ def test_audit_python_files_empty() -> None:
 def test_audit_python_files_filtered(tmp_path: Path) -> None:
     (tmp_path / "a.py").write_text('"""X."""\ndef f() -> None:\n    pass\n')
     (tmp_path / "b.txt").write_text("x")
-    files, violations = audit_python_files(
+    files, _violations = audit_python_files(
         [str(tmp_path / "a.py"), str(tmp_path / "b.txt")]
     )
     assert len(files) == 1

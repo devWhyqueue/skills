@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import ast
 
-
 from audit.checks_ast import (
     all_args_typed,
     detect_imports_not_at_file_top,
@@ -16,6 +15,12 @@ from audit.checks_ast import (
 )
 
 
+def _parse_function(source: str) -> ast.FunctionDef:
+    func = ast.parse(source).body[0]
+    assert isinstance(func, ast.FunctionDef)
+    return func
+
+
 def test_iter_public_functions() -> None:
     tree = ast.parse("def _private(): pass\ndef public(): pass\n")
     funcs = list(iter_public_functions(tree))
@@ -24,57 +29,48 @@ def test_iter_public_functions() -> None:
 
 
 def test_has_docstring_true() -> None:
-    tree = ast.parse('def f() -> None:\n    """Yes."""\n    pass\n')
-    func = tree.body[0]
+    func = _parse_function('def f() -> None:\n    """Yes."""\n    pass\n')
     assert has_docstring(func) is True
 
 
 def test_has_docstring_false() -> None:
-    tree = ast.parse("def f() -> None:\n    pass\n")
-    func = tree.body[0]
+    func = _parse_function("def f() -> None:\n    pass\n")
     assert has_docstring(func) is False
 
 
 def test_all_args_typed_full() -> None:
-    tree = ast.parse("def f(x: int, y: str) -> bool:\n    return True\n")
-    func = tree.body[0]
+    func = _parse_function("def f(x: int, y: str) -> bool:\n    return True\n")
     assert all_args_typed(func) is True
 
 
 def test_all_args_typed_missing_arg() -> None:
-    tree = ast.parse("def f(x):\n    pass\n")
-    func = tree.body[0]
+    func = _parse_function("def f(x):\n    pass\n")
     assert all_args_typed(func) is False
 
 
 def test_all_args_typed_missing_return() -> None:
-    tree = ast.parse("def f(x: int):\n    pass\n")
-    func = tree.body[0]
+    func = _parse_function("def f(x: int):\n    pass\n")
     assert all_args_typed(func) is False
 
 
 def test_all_args_typed_any_false() -> None:
-    tree = ast.parse("def f(x: Any) -> Any:\n    pass\n")
-    func = tree.body[0]
+    func = _parse_function("def f(x: Any) -> Any:\n    pass\n")
     assert all_args_typed(func) is False
 
 
 def test_function_length_lines() -> None:
-    tree = ast.parse("def f() -> None:\n    a = 1\n    b = 2\n    return a + b\n")
-    func = tree.body[0]
+    func = _parse_function("def f() -> None:\n    a = 1\n    b = 2\n    return a + b\n")
     assert function_length_lines(func) == 3
 
 
 def test_function_length_lines_single_pass() -> None:
-    tree = ast.parse("def f() -> None:\n    pass\n")
-    func = tree.body[0]
+    func = _parse_function("def f() -> None:\n    pass\n")
     # pass is one line of body
     assert function_length_lines(func) == 1
 
 
 def test_function_param_count_basic() -> None:
-    tree = ast.parse("def f(a: int, b: int, c: int) -> None:\n    pass\n")
-    func = tree.body[0]
+    func = _parse_function("def f(a: int, b: int, c: int) -> None:\n    pass\n")
     assert function_param_count(func) == 3
 
 
@@ -87,38 +83,37 @@ def test_function_param_count_ignores_self_and_cls() -> None:
         "    def c(cls, a: int) -> None:\n"
         "        pass\n"
     )
-    method, classmethod_ = tree.body[0].body
+    class_def = tree.body[0]
+    assert isinstance(class_def, ast.ClassDef)
+    method, classmethod_ = class_def.body
+    assert isinstance(method, ast.FunctionDef)
+    assert isinstance(classmethod_, ast.FunctionDef)
     assert function_param_count(method) == 1
     assert function_param_count(classmethod_) == 1
 
 
 def test_function_param_count_counts_star_args() -> None:
-    tree = ast.parse("def f(a: int, *args: int, **kwargs: int) -> None:\n    pass\n")
-    func = tree.body[0]
+    func = _parse_function("def f(a: int, *args: int, **kwargs: int) -> None:\n    pass\n")
     assert function_param_count(func) == 3
 
 
 def test_function_param_count_counts_kwonly_and_posonly() -> None:
-    tree = ast.parse("def f(a, /, b, *, c) -> None:\n    pass\n")
-    func = tree.body[0]
+    func = _parse_function("def f(a, /, b, *, c) -> None:\n    pass\n")
     assert function_param_count(func) == 3
 
 
 def test_is_airflow_length_exempt_dag() -> None:
-    tree = ast.parse("@dag\ndef my_dag() -> None:\n    pass\n")
-    func = tree.body[0]
+    func = _parse_function("@dag\ndef my_dag() -> None:\n    pass\n")
     assert is_airflow_length_exempt(func) is True
 
 
 def test_is_airflow_length_exempt_task_group() -> None:
-    tree = ast.parse("@task_group\ndef tg() -> None:\n    pass\n")
-    func = tree.body[0]
+    func = _parse_function("@task_group\ndef tg() -> None:\n    pass\n")
     assert is_airflow_length_exempt(func) is True
 
 
 def test_is_airflow_length_exempt_plain() -> None:
-    tree = ast.parse("def plain() -> None:\n    pass\n")
-    func = tree.body[0]
+    func = _parse_function("def plain() -> None:\n    pass\n")
     assert is_airflow_length_exempt(func) is False
 
 

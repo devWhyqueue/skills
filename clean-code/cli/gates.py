@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Optional
+from typing import Any
 
 from pytest_gate.gate import run_pytest_gate
 from sonar.gate import run_sonar_gate
@@ -17,7 +17,7 @@ def _timed_gate_result(
     gate_fn: Any,
     /,
     **kwargs: Any,
-) -> tuple[Any, Optional[str], bool]:
+) -> tuple[Any, str | None, bool]:
     start = time.perf_counter()
     report, summary, failed = gate_fn(**kwargs)
     duration_sec = round(time.perf_counter() - start, 3)
@@ -29,7 +29,7 @@ def _timed_gate_result(
 def _run_vulture_pyright_pytest(
     args: SimpleNamespace,
     files: list[str],
-    package_dir: Optional[Path],
+    package_dir: Path | None,
     status: str,
     summary: str,
 ) -> tuple[str, str, Any, Any, Any]:
@@ -69,7 +69,7 @@ def _run_vulture_pyright_pytest(
 def _run_sonar(
     args: SimpleNamespace,
     files: list[str],
-    package_dir: Optional[Path],
+    package_dir: Path | None,
     status: str,
     summary: str,
 ) -> tuple[str, str, Any]:
@@ -88,7 +88,7 @@ def _run_sonar(
 def run_gates(
     args: SimpleNamespace,
     files: list[str],
-    package_dir: Optional[Path],
+    package_dir: Path | None,
     status: str,
     summary: str,
 ) -> tuple[str, str, Any, Any, Any, Any]:

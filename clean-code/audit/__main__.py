@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import argparse
-import logging
 import json
+import logging
 from dataclasses import asdict
+
+from git import uncommitted_changed_files
 
 from .auditor import audit_python_files
 from .files import exclude_test_folders, filter_python_files
-from git import uncommitted_changed_files
 
 logger = logging.getLogger(__name__)
 

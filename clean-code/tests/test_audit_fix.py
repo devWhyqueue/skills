@@ -5,7 +5,6 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
-
 from audit.fix import (
     FixResult,
     ensure_logger_scaffold,
@@ -17,13 +16,13 @@ from audit.fix import (
 
 
 def test_run_success() -> None:
-    code, out, err = run([sys.executable, "-c", "print('ok')"])
+    code, out, _err = run([sys.executable, "-c", "print('ok')"])
     assert code == 0
     assert "ok" in out
 
 
 def test_run_failure() -> None:
-    code, out, err = run([sys.executable, "-c", "raise SystemExit(1)"])
+    code, _out, _err = run([sys.executable, "-c", "raise SystemExit(1)"])
     assert code == 1
 
 

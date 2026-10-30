@@ -8,7 +8,7 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from sonar.api import (
     fetch_new_issues,
@@ -33,7 +33,7 @@ def _sonar_temp_base_dir() -> Path:
     return Path(tempfile.gettempdir()).resolve()
 
 
-def _split_csv_paths(value: Optional[str]) -> list[str]:
+def _split_csv_paths(value: str | None) -> list[str]:
     """Split comma-delimited Sonar path lists, dropping empty entries."""
     if not value:
         return []
@@ -44,8 +44,8 @@ def _copy_analysis_inputs(
     *,
     temp_dir: Path,
     effective_sources: str,
-    effective_inclusions: Optional[str],
-) -> tuple[Optional[Path], str, Optional[str], str]:
+    effective_inclusions: str | None,
+) -> tuple[Path | None, str, str | None, str]:
     """Create a slim project tree for file-scoped scans, else fall back.
 
     The Python coverage sensor resolves report paths by walking the project
@@ -87,13 +87,13 @@ def _run_scan_for_gate(
     effective_host_url: str,
     effective_project_key: str,
     effective_sources: str,
-    effective_inclusions: Optional[str],
+    effective_inclusions: str | None,
     *,
-    reference_branch: Optional[str] = None,
-    pull_request_key: Optional[str] = None,
-    pull_request_branch: Optional[str] = None,
-    pull_request_base: Optional[str] = None,
-) -> Optional[Dict[str, str]]:
+    reference_branch: str | None = None,
+    pull_request_key: str | None = None,
+    pull_request_branch: str | None = None,
+    pull_request_base: str | None = None,
+) -> dict[str, str] | None:
     """Run pysonar scan; return report-task.txt data dict (or None)."""
     extra_args = [
         f"-Dsonar.python.version={sys.version_info.major}.{sys.version_info.minor}",
@@ -151,10 +151,10 @@ def _run_scan_for_gate(
 
 
 def _wait_for_analysis(
-    report_data: Optional[Dict[str, str]], token: str
-) -> Optional[str]:
+    report_data: dict[str, str] | None, token: str
+) -> str | None:
     """Poll CE task from report_data; return analysis_id when done."""
-    analysis_id: Optional[str] = None
+    analysis_id: str | None = None
     ce_task_url = (report_data or {}).get("ceTaskUrl")
     if ce_task_url:
         logger.info("Waiting for SonarQube analysis to complete (%s)...", ce_task_url)
@@ -168,20 +168,18 @@ def _wait_for_analysis(
     return analysis_id
 
 
-def _is_new_code_condition(cond: Dict[str, Any]) -> bool:
+def _is_new_code_condition(cond: dict[str, Any]) -> bool:
     metric_key = str(cond.get("metricKey", "") or "")
     if metric_key.startswith("new_"):
         return True
     if cond.get("onLeakPeriod") is True:
         return True
-    if cond.get("periodIndex") is not None:
-        return True
-    return False
+    return cond.get("periodIndex") is not None
 
 
 def _evaluate_gate_status(
-    conditions: List[Dict[str, Any]], *, scope: str
-) -> Tuple[str, List[Dict[str, Any]]]:
+    conditions: list[dict[str, Any]], *, scope: str
+) -> tuple[str, list[dict[str, Any]]]:
     if scope not in {"full", "new-code"}:
         raise ValueError(f"Unsupported gate scope: {scope}")
     relevant = (
@@ -199,9 +197,9 @@ def _collect_new_issues(
     effective_host_url: str,
     token: str,
     effective_project_key: str,
-    pull_request_key: Optional[str],
+    pull_request_key: str | None,
     branch: str,
-) -> Tuple[List[SonarIssue], Dict[str, int]]:
+) -> tuple[list[SonarIssue], dict[str, int]]:
     if pull_request_key:
         return fetch_pull_request_issues(
             effective_host_url, token, effective_project_key, pull_request_key
@@ -210,10 +208,10 @@ def _collect_new_issues(
 
 
 def _effective_gate_config(
-    host_url: Optional[str],
-    project_key: Optional[str],
-    sources: Optional[str],
-) -> Tuple[str, str, str]:
+    host_url: str | None,
+    project_key: str | None,
+    sources: str | None,
+) -> tuple[str, str, str]:
     """Resolve effective host, project, sources; raise if missing."""
     props = read_project_properties()
     host = host_url or props.get("sonar.host.url")
@@ -234,8 +232,8 @@ def _fetch_gate_result(
     branch: str,
     gate_scope: str,
     fetch_new_code_issues: bool,
-    pull_request_key: Optional[str],
-    analysis_id: Optional[str] = None,
+    pull_request_key: str | None,
+    analysis_id: str | None = None,
 ) -> SonarGateResult:
     """Fetch quality gate status and optional new issues; return SonarGateResult."""
     gate = fetch_quality_gate(
@@ -247,8 +245,8 @@ def _fetch_gate_result(
     status, scoped_conditions = _evaluate_gate_status(
         conditions if isinstance(conditions, list) else [], scope=gate_scope
     )
-    new_issues: List[SonarIssue] = []
-    issues_stats: Dict[str, int] = {}
+    new_issues: list[SonarIssue] = []
+    issues_stats: dict[str, int] = {}
     if fetch_new_code_issues and status != "OK":
         new_issues, issues_stats = _collect_new_issues(
             host_url, token, project_key, pull_request_key, branch
@@ -265,16 +263,16 @@ def _fetch_gate_result(
 def run_gate_check(
     token: str,
     branch: str,
-    reference_branch: Optional[str] = None,
+    reference_branch: str | None = None,
     gate_scope: str = "new-code",
     fetch_new_code_issues: bool = True,
-    pull_request_key: Optional[str] = None,
-    pull_request_branch: Optional[str] = None,
-    pull_request_base: Optional[str] = None,
-    host_url: Optional[str] = None,
-    project_key: Optional[str] = None,
-    sources: Optional[str] = None,
-    inclusions: Optional[str] = None,
+    pull_request_key: str | None = None,
+    pull_request_branch: str | None = None,
+    pull_request_base: str | None = None,
+    host_url: str | None = None,
+    project_key: str | None = None,
+    sources: str | None = None,
+    inclusions: str | None = None,
 ) -> SonarGateResult:
     """Run Sonar scan, wait for analysis, fetch quality gate and optional new-code issues."""
     e_host, e_project, e_sources = _effective_gate_config(
