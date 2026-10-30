@@ -42,7 +42,8 @@ def _run_fix_loop(
     args: SimpleNamespace, files: list[str], *, package_dir: Path | None
 ) -> tuple[list[str], list[Any], list[str]]:
     fixed_files: list[str] = []
-    files, violations = audit_python_files(files, package_dir=package_dir)
+    review = bool(getattr(args, "review", False))
+    files, violations = audit_python_files(files, package_dir=package_dir, review=review)
 
     for _ in range(int(args.max_iterations)):
         if not files:
@@ -52,7 +53,9 @@ def _run_fix_loop(
         fixed_now = [r.file for r in fix_results if r.changed]
         fixed_files.extend(fixed_now)
 
-        files, violations = audit_python_files(files, package_dir=package_dir)
+        files, violations = audit_python_files(
+            files, package_dir=package_dir, review=review
+        )
         if not violations:
             break
 

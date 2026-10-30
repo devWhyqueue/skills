@@ -17,6 +17,6 @@ Set the command timeout to at least 600000 ms (10 min).
 - Use `--with-sonar` to add the Sonar gate; use `--json` only when the complete machine-readable report is needed.
 - Default output is concise text. Exit `0` passes, `2` fails, and `3` signals an internal error.
 
-Fix reported violations without relaxing tools or rules, then rerun.
+Fix reported violations without relaxing tools or rules, then rerun. Fix `comments.*` violations by deleting or shortening the comment; never commit to clear them.
 
 Ruff formatting is canonical and length limits are checked afterward. Fix overages by simplifying or extracting code, never by manual reformatting.

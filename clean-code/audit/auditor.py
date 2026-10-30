@@ -5,6 +5,8 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
+from git import added_line_numbers, merge_base
+
 from .checks_ast import (
     all_args_typed,
     detect_imports_not_at_file_top,
@@ -15,6 +17,7 @@ from .checks_ast import (
     is_airflow_length_exempt,
     iter_public_functions,
 )
+from .checks_comments import comment_violation_tuples
 from .checks_text import collect_text_violation_tuples
 from .files import filter_python_files, is_within_dir, read_text
 
@@ -59,11 +62,15 @@ def _count_package_children(pkg_dir: Path) -> int:
     return count
 
 
-def _collect_text_violations(path_str: str, source: str) -> list[Violation]:
+def _collect_text_violations(
+    path_str: str, source: str, added_lines: set[int]
+) -> list[Violation]:
     """Collect violations from text-based checks (no AST)."""
+    tuples = collect_text_violation_tuples(path_str, source)
+    tuples.extend(comment_violation_tuples(source, added_lines))
     return [
         Violation(rule_id=rid, file=path_str, line=ln, message=msg, evidence=ev)
-        for rid, ln, msg, ev in collect_text_violation_tuples(path_str, source)
+        for rid, ln, msg, ev in tuples
     ]
 
 
@@ -181,11 +188,11 @@ def _collect_package_violations(path_str: str) -> list[Violation]:
     return violations
 
 
-def audit_file(path: str | Path) -> list[Violation]:
-    """Run all clean-code checks on one file and return violations."""
+def audit_file(path: str | Path, added_lines: set[int] | None = None) -> list[Violation]:
+    """Run all clean-code checks on one file; added_lines enables the added-comment check."""
     path_str = str(path)
     source = read_text(path)
-    violations = _collect_text_violations(path_str, source)
+    violations = _collect_text_violations(path_str, source, added_lines or set())
 
     try:
         tree = ast.parse(source)
@@ -205,9 +212,11 @@ def audit_file(path: str | Path) -> list[Violation]:
 
 
 def audit_python_files(
-    files: list[str], *, package_dir: Path | None = None
+    files: list[str], *, package_dir: Path | None = None, review: bool = False
 ) -> tuple[list[str], list[Violation]]:
     """Audit the given Python files; optionally restrict to paths under package_dir.
+
+    Comments are "added" relative to HEAD, or to the fork point from main when review is set.
 
     Returns:
         (filtered file list, list of violations).
@@ -216,7 +225,8 @@ def audit_python_files(
     if package_dir is not None:
         files = [f for f in files if is_within_dir(Path(f), package_dir)]
 
+    base = merge_base() if review else "HEAD"
     violations: list[Violation] = []
     for f in files:
-        violations.extend(audit_file(f))
+        violations.extend(audit_file(f, added_lines=added_line_numbers(f, base)))
     return files, violations

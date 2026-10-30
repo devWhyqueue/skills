@@ -148,7 +148,7 @@ def test_run_with_sonar_enables_sonar(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_review_skips_fix_loop(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(runner_mod, "audit_python_files", lambda f, package_dir: (f, ["v"]))
+    monkeypatch.setattr(runner_mod, "audit_python_files", lambda f, **_: (f, ["v"]))
     monkeypatch.setattr(
         runner_mod, "fix_files", lambda f: pytest.fail("review must not fix files")
     )

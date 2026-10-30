@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from subprocess import CompletedProcess
 
 import pytest
 
 from git import (
     _parse_porcelain_status,
+    added_line_numbers,
     branch_changed_files,
     current_branch,
     status_entries,
@@ -158,3 +160,28 @@ def test_branch_changed_files_raises_without_base(
     monkeypatch.setattr("git.run", _run)
     with pytest.raises(RuntimeError, match="main"):
         branch_changed_files()
+
+
+def test_added_line_numbers_parses_hunks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Added lines come from the new-file side of each zero-context hunk."""
+    diff = "@@ -3,0 +4,2 @@\n+a\n+b\n@@ -10 +12 @@\n-x\n+y\n@@ -20,3 +21,0 @@\n"
+
+    def _run(cmd: list[str]) -> CompletedProcess[str]:
+        return CompletedProcess(cmd, returncode=0, stdout=diff, stderr="")
+
+    monkeypatch.setattr("git.run", _run)
+    assert added_line_numbers("foo.py", "HEAD") == {4, 5, 12}
+
+
+def test_added_line_numbers_untracked_is_whole_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Every line of an untracked file counts as added."""
+    path = tmp_path / "new.py"
+    path.write_text("a = 1\n# b\nc = 3\n", encoding="utf-8")
+
+    def _run(cmd: list[str]) -> CompletedProcess[str]:
+        return CompletedProcess(cmd, returncode=1, stdout="", stderr="")
+
+    monkeypatch.setattr("git.run", _run)
+    assert added_line_numbers(str(path)) == {1, 2, 3}

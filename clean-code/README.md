@@ -6,6 +6,7 @@ This skill is tracked in the standalone `skills` repo under `clean-code/`.
 
 It enforces:
 - your custom Clean Code Rules (see clean_code_rules.yml)
+- comment checks: comments added in the change, comments over 100 chars, multi-line comment blocks (report only)
 - ruff autofix + formatting
 - vulture dead-code checks
 - pyright type checks

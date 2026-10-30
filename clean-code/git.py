@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -41,6 +42,24 @@ def branch_changed_files(base: str = "main") -> list[str]:
         raise RuntimeError(f"git diff against {base} failed:\n{p.stderr}")
     committed = {line.strip() for line in p.stdout.splitlines() if line.strip()}
     return sorted(committed | set(uncommitted_changed_files()))
+
+
+def merge_base(base: str = "main") -> str:
+    """Return the commit where HEAD forked from base."""
+    return _run(["git", "merge-base", base, "HEAD"]).strip()
+
+
+def added_line_numbers(path: str, base: str = "HEAD") -> set[int]:
+    """Return 1-based lines of path added or changed since base; all lines if untracked."""
+    if run(["git", "ls-files", "--error-unmatch", "--", path]).returncode != 0:
+        source = Path(path).read_text(encoding="utf-8", errors="replace")
+        return set(range(1, len(source.splitlines()) + 1))
+    diff = run(["git", "diff", "--unified=0", base, "--", path]).stdout or ""
+    lines: set[int] = set()
+    for hunk in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", diff, flags=re.MULTILINE):
+        start = int(hunk[1])
+        lines.update(range(start, start + int(hunk[2] or 1)))
+    return lines
 
 
 def run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
