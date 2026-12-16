@@ -197,6 +197,12 @@ def test_build_pytest_cmd_no_changed_files(monkeypatch: pytest.MonkeyPatch) -> N
     assert path is None
 
 
+def test_build_pytest_cmd_appends_test_paths(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pytest_gate, "tool_cmd", lambda _: ["pytest"])
+    cmd, _ = pytest_gate._build_pytest_cmd([], 0, ["exp/a", "exp/b"])
+    assert cmd == ["pytest", "-q", "--tb=short", "exp/a", "exp/b"]
+
+
 def test_build_pytest_cmd_with_changed_files(monkeypatch: pytest.MonkeyPatch) -> None:
     def _fake_tool_cmd(_: str) -> list[str]:
         return ["pytest"]

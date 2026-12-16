@@ -53,6 +53,15 @@ from cli.runner import run as run_skill
     ),
 )
 @click.option(
+    "--test-scope",
+    default="",
+    show_default=False,
+    help=(
+        "Optional comma-separated paths passed to pytest. "
+        "When set, pytest collects only these paths instead of the whole project."
+    ),
+)
+@click.option(
     "--json",
     "as_json",
     is_flag=True,

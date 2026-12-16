@@ -60,6 +60,11 @@ def _run_vulture_pyright_pytest(
             changed_files=files,
             package_dir=package_dir,
             coverage_fail_under=coverage_fail_under,
+            test_paths=[
+                p.strip()
+                for p in str(getattr(args, "test_scope", "") or "").split(",")
+                if p.strip()
+            ],
         )
         if failed:
             status, summary = "fail", s or summary

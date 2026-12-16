@@ -13,7 +13,7 @@ Set the command timeout to at least 600000 ms (10 min).
 
 - Default: audit, Pyright, Vulture, and pytest on changed non-test `*.py` files.
 - Use `--review` to check all files changed on the branch since it forked from `main`, plus uncommitted ones. Review only reports: it does not autofix or format.
-- Use `--scope <package-or-path>` to restrict files, `--vulture-scope <paths>` to set scan roots, and `--min-coverage <N>` to require coverage.
+- Use `--scope <package-or-path>` to restrict files, `--vulture-scope <paths>` to set scan roots, `--test-scope <paths>` to limit pytest collection (comma-separated; default: whole project), and `--min-coverage <N>` to require coverage.
 - Use `--with-sonar` to add the Sonar gate; use `--json` only when the complete machine-readable report is needed.
 - Default output is concise text. Exit `0` passes, `2` fails, and `3` signals an internal error.
 

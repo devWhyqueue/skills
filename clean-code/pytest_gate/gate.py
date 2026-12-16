@@ -104,13 +104,13 @@ def _parse_coverage_pct(stdout: str) -> float | None:
 
 
 def _build_pytest_cmd(
-    changed_files: list[str], coverage_fail_under: int
+    changed_files: list[str], coverage_fail_under: int, test_paths: list[str] | None = None
 ) -> tuple[list[str], str | None]:
     """Build pytest command and optional coverage report path.
     Coverage is restricted to top-level packages containing changed .py files.
     When coverage_fail_under is 0, coverage is reported but no threshold is enforced.
     """
-    cmd: list[str] = [*tool_cmd("pytest"), "-q", "--tb=short"]
+    cmd: list[str] = [*tool_cmd("pytest"), "-q", "--tb=short", *(test_paths or [])]
     coverage_report_path: str | None = None
     coverage_packages = _coverage_package_roots(changed_files)
     if coverage_packages:
@@ -156,12 +156,16 @@ def run_pytest_gate(
     changed_files: list[str],
     package_dir: Path | None = None,
     coverage_fail_under: int = 0,
+    test_paths: list[str] | None = None,
 ) -> tuple[dict[str, Any] | None, str | None, bool]:
     """Run pytest with coverage on changed packages; require passing tests.
-    When coverage_fail_under > 0, also require that coverage meets the threshold."""
+    When coverage_fail_under > 0, also require that coverage meets the threshold.
+    test_paths limits collection; empty collects from the working directory."""
     if not enabled:
         return None, None, False
-    cmd, coverage_report_path = _build_pytest_cmd(changed_files, coverage_fail_under)
+    cmd, coverage_report_path = _build_pytest_cmd(
+        changed_files, coverage_fail_under, test_paths
+    )
     env = os.environ.copy()
     env["PYTHONPATH"] = os.pathsep.join(
         [str(Path.cwd()), env.get("PYTHONPATH", "")]
