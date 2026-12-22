@@ -6,11 +6,12 @@ Personal skill collection.
 
 - `~/.codex/skills` is the canonical working tree.
 - `~/.claude/skills` is a symlink to this directory, so Claude Code sees the same skills as Codex.
-- Only `clean-code` and `explain-diff-html` are version-controlled here. Other top-level skill directories may exist locally for runtime use but are ignored by git.
+- Only `clean-code`, `commit-msg` and `explain-diff-html` are version-controlled here. Other top-level skill directories may exist locally for runtime use but are ignored by git.
 
 ## Skills
 
 - `clean-code`: Python clean-code audit and gating pipeline.
+- `commit-msg`: Stage changes and return an English commit message without committing. Needs the `caveman` plugin.
 - `explain-diff-html`: Generate a rich, interactive standalone HTML explanation of a code change, diff, branch, or PR.
 
 ## Plugins

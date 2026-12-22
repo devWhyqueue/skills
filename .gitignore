@@ -11,3 +11,5 @@
 !/playwright/**
 !/explain-diff-html/
 !/explain-diff-html/**
+!/commit-msg/
+!/commit-msg/**
